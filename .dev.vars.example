@@ -1,0 +1,3 @@
+# Stand-in for the Cloudflare Access email during local development.
+# Copy this file to .dev.vars. The Worker uses it only on localhost.
+LOCAL_DEV_EMAIL=local@taieturi.test
