@@ -8,6 +8,7 @@ import {
   History,
   LogIn,
   LogOut,
+  Maximize2,
   Plus,
   Printer,
   RefreshCw,
@@ -55,6 +56,7 @@ const state = {
   signedOut: false,
   panelsOpen: true,
   piecesOpen: true,
+  maximizedPanel: null as number | null,
 };
 
 const root = document.querySelector<HTMLDivElement>("#app");
@@ -130,9 +132,13 @@ function render(): void {
     </div>
     ${settingsDialog()}
     ${historyDialog()}
+    ${panelDialog()}
   `;
   paintIcons();
   bindEvents();
+  if (state.maximizedPanel !== null) {
+    document.querySelector<HTMLDialogElement>("#panel-dialog")?.showModal();
+  }
 }
 
 function paintIcons(): void {
@@ -145,6 +151,7 @@ function paintIcons(): void {
       History,
       LogIn,
       LogOut,
+      Maximize2,
       Plus,
       Printer,
       RefreshCw,
@@ -375,18 +382,37 @@ function resultView(): string {
       <span>Rest: ${state.settings.leftoverTexture === "dots" ? "puncte" : "linii oblice"}</span>
     </div>
     <div class="cut-board">
-      ${result.panels.map((panel, index) => panelSvg(panel, index)).join("")}
+      ${result.panels.map((panel, index) => panelSvg(panel, index, `plan-${index}`)).join("")}
     </div>
   `;
 }
 
-function panelSvg(panel: PackedPanel, index: number): string {
+function panelDialog(): string {
+  if (state.maximizedPanel === null || !state.result) {
+    return "";
+  }
+  const panel = state.result.panels[state.maximizedPanel];
+  if (!panel) {
+    return "";
+  }
+  return `
+    <dialog id="panel-dialog" class="panel-dialog">
+      <button type="button" class="icon-button panel-close" id="close-panel" aria-label="Închide panoul">
+        <i data-lucide="x"></i>
+      </button>
+      ${panelSvg(panel, state.maximizedPanel, `max-${state.maximizedPanel}`, true)}
+    </dialog>
+  `;
+}
+
+function panelSvg(panel: PackedPanel, index: number, patternKey: string, maximized = false): string {
   const pad = 16;
-  const maxW = 720;
-  const scale = Math.min(maxW / panel.widthMm, 420 / panel.heightMm);
+  const maxW = maximized ? 1400 : 720;
+  const maxH = maximized ? 900 : 420;
+  const scale = Math.min(maxW / panel.widthMm, maxH / panel.heightMm);
   const width = panel.widthMm * scale + pad * 2;
   const height = panel.heightMm * scale + pad * 2;
-  const patternId = `rest-${index}`;
+  const patternId = `rest-${patternKey}`;
   const texture = leftoverPattern(patternId, state.settings.leftoverTexture);
 
   const leftovers = panel.leftovers
@@ -403,7 +429,7 @@ function panelSvg(panel: PackedPanel, index: number): string {
       const y = pad + piece.yMm * scale;
       const w = piece.widthMm * scale;
       const h = piece.heightMm * scale;
-      const fontSize = Math.max(10, Math.min(16, w / 8));
+      const fontSize = Math.max(maximized ? 14 : 10, Math.min(maximized ? 28 : 16, w / 8));
       const label = pieceLabel(piece.name, piece.widthMm, piece.heightMm, w, h, fontSize);
       return `
         <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#d7e4c8" stroke="#2c3b28" />
@@ -417,9 +443,16 @@ function panelSvg(panel: PackedPanel, index: number): string {
     .join("");
 
   return `
-    <figure>
-      <figcaption>Panou ${index + 1}: ${escapeHtml(panel.stockName)} · ${panel.widthMm}×${panel.heightMm} mm</figcaption>
-      <svg class="board-svg" viewBox="0 0 ${width} ${height}" role="img" aria-label="Panou ${index + 1}">
+    <figure class="${maximized ? "panel-figure-max" : "panel-figure"}">
+      <figcaption>
+        <span>Panou ${index + 1}: ${escapeHtml(panel.stockName)} · ${panel.widthMm}×${panel.heightMm} mm</span>
+        ${
+          maximized
+            ? ""
+            : `<button type="button" class="icon-button no-print" data-maximize="${index}" aria-label="Mărește panoul ${index + 1}"><i data-lucide="maximize-2"></i></button>`
+        }
+      </figcaption>
+      <svg class="board-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Panou ${index + 1}">
         <defs>${texture}</defs>
         <rect x="${pad}" y="${pad}" width="${panel.widthMm * scale}" height="${panel.heightMm * scale}" fill="#cfc6b4" stroke="#2c3b28" />
         ${leftovers}
@@ -479,6 +512,24 @@ function bindEvents(): void {
   });
   document.querySelector("#close-history")?.addEventListener("click", () => {
     document.querySelector<HTMLDialogElement>("#history-dialog")?.close();
+  });
+  document.querySelectorAll<HTMLButtonElement>("[data-maximize]").forEach((button) => {
+    button.addEventListener("click", () => {
+      readForms();
+      state.maximizedPanel = Number(button.dataset.maximize);
+      render();
+    });
+  });
+  document.querySelector("#close-panel")?.addEventListener("click", () => {
+    state.maximizedPanel = null;
+    render();
+  });
+  document.querySelector<HTMLDialogElement>("#panel-dialog")?.addEventListener("close", () => {
+    if (state.maximizedPanel === null) {
+      return;
+    }
+    state.maximizedPanel = null;
+    render();
   });
   document.querySelector("#settings-form")?.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -620,6 +671,7 @@ async function runOptimize(variantIndex: number): Promise<void> {
       }),
     });
     state.variantIndex = state.result.variantIndex;
+    state.maximizedPanel = null;
     state.error = "";
   } catch (error) {
     state.error = error instanceof Error ? error.message : "Calculul a eșuat.";
@@ -670,6 +722,7 @@ async function openHistory(id: string): Promise<void> {
     state.pieces = item.payload.pieces;
     state.result = item.payload.result;
     state.variantIndex = item.payload.result.variantIndex;
+    state.maximizedPanel = null;
     state.error = "";
   } catch (error) {
     state.error = error instanceof Error ? error.message : "Istoricul nu a putut fi deschis.";

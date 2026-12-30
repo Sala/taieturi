@@ -357,6 +357,58 @@ button:focus-visible svg {
   border: 1px solid var(--piece-line);
 }
 
+.panel-figure figcaption,
+.panel-figure-max figcaption {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+html:has(#panel-dialog[open]) {
+  overflow: hidden;
+}
+
+.panel-dialog,
+.panel-dialog:modal {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  max-width: none;
+  height: 100vh;
+  max-height: none;
+  margin: 0;
+  padding: 48px 16px 16px;
+  border: 0;
+  border-radius: 0;
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.panel-dialog .panel-figure-max {
+  margin: 0;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  align-items: center;
+}
+
+.panel-dialog .board-svg {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  justify-self: center;
+}
+
+.panel-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 2;
+}
+
 .legend {
   display: flex;
   gap: 16px;
@@ -456,7 +508,8 @@ dialog article {
   .app-header,
   .workspace > .stack,
   .no-print,
-  dialog {
+  dialog,
+  [data-maximize] {
     display: none !important;
   }
 
