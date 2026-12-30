@@ -20,7 +20,7 @@
   --pico-primary-hover-border: #244a2e;
   --pico-primary-focus: rgba(47, 93, 58, 0.35);
   --pico-primary-inverse: #fff;
-  --pico-border-radius: 10px;
+  --pico-border-radius: 4px;
   --pico-card-background-color: #fffdf8;
   --pico-card-border-color: #d5cbb8;
   --pico-font-size: 93.75%;
@@ -50,7 +50,7 @@ body {
   padding: 12px 16px;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 4px;
 }
 
 .brand {
@@ -121,7 +121,7 @@ body {
   padding: 8px;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 4px;
   box-shadow: 0 12px 30px rgba(48, 40, 24, 0.12);
   z-index: 20;
 }
@@ -138,6 +138,7 @@ body {
   margin: 0 0 4px;
   padding: 8px 10px;
   text-align: left;
+  justify-content: flex-start;
   background: transparent;
   color: var(--ink);
   border: 0;
@@ -176,7 +177,7 @@ dialog article {
 .result-card {
   padding: 14px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 4px;
 }
 
 .section-head {
@@ -235,15 +236,47 @@ dialog article {
 
 .panel-row input,
 .piece-row input[type="number"],
-.piece-row input[data-field="name"] {
+.piece-row input[data-field="name"],
+dialog input,
+dialog select {
   min-width: 0;
   margin: 0;
+  height: 2rem;
 }
 
 button,
 input,
 select {
   font-size: 0.9rem;
+}
+
+button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 2rem;
+  margin: 0;
+  border-radius: 4px;
+}
+
+button svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.icon-button {
+  width: 2rem;
+  min-width: 2rem;
+  height: 2rem;
+  padding: 0;
+}
+
+.panel-row > button,
+.piece-row > button {
+  align-self: end;
+  margin-bottom: 0;
 }
 
 .piece-row input[type="checkbox"] {
@@ -331,7 +364,7 @@ select {
   padding: 24px;
   background: var(--paper);
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 4px;
 }
 
 .print-only {
@@ -347,6 +380,7 @@ dialog {
 
 dialog article {
   margin: 0;
+  border-radius: 4px;
 }
 
 @media (max-width: 900px) {

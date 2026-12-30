@@ -1,4 +1,21 @@
 import "@picocss/pico/css/pico.min.css";
+import {
+  Calculator,
+  ChevronDown,
+  ChevronUp,
+  createIcons,
+  FolderOpen,
+  History,
+  LogIn,
+  LogOut,
+  Plus,
+  Printer,
+  RefreshCw,
+  Save,
+  Settings as SettingsIcon,
+  Trash2,
+  X,
+} from "lucide";
 import "./styles.css";
 import type {
   LeftoverTexture,
@@ -75,12 +92,13 @@ function render(): void {
       <section class="signed-out">
         <h1>Ai ieșit</h1>
         <p>Sesiunea locală de probă s-a încheiat. Autentificarea reală rămâne la Cloudflare Access.</p>
-        <button type="button" id="resume-local">Revino în aplicație</button>
+        <button type="button" id="resume-local"><i data-lucide="log-in"></i>Revino în aplicație</button>
       </section>
     `;
     document.querySelector("#resume-local")?.addEventListener("click", () => {
       window.location.reload();
     });
+    paintIcons();
     return;
   }
 
@@ -113,7 +131,29 @@ function render(): void {
     ${settingsDialog()}
     ${historyDialog()}
   `;
+  paintIcons();
   bindEvents();
+}
+
+function paintIcons(): void {
+  createIcons({
+    icons: {
+      Calculator,
+      ChevronDown,
+      ChevronUp,
+      FolderOpen,
+      History,
+      LogIn,
+      LogOut,
+      Plus,
+      Printer,
+      RefreshCw,
+      Save,
+      Settings: SettingsIcon,
+      Trash2,
+      X,
+    },
+  });
 }
 
 function logoSvg(): string {
@@ -145,9 +185,9 @@ function accountMenu(): string {
   return `
     <div class="account-menu" role="menu">
       <p>${escapeHtml(label)}</p>
-      <button type="button" role="menuitem" id="open-history">Istoric</button>
-      <button type="button" role="menuitem" id="open-settings">Setări</button>
-      <button type="button" role="menuitem" id="logout">Ieșire</button>
+      <button type="button" role="menuitem" id="open-history"><i data-lucide="history"></i>Istoric</button>
+      <button type="button" role="menuitem" id="open-settings"><i data-lucide="settings"></i>Setări</button>
+      <button type="button" role="menuitem" id="logout"><i data-lucide="log-out"></i>Ieșire</button>
     </div>
   `;
 }
@@ -176,8 +216,8 @@ function settingsDialog(): string {
             </select>
           </label>
           <div class="actions">
-            <button type="submit">Salvează setările</button>
-            <button type="button" class="secondary" id="close-settings">Închide</button>
+            <button type="submit"><i data-lucide="save"></i>Salvează setările</button>
+            <button type="button" class="secondary" id="close-settings"><i data-lucide="x"></i>Închide</button>
           </div>
         </form>
       </article>
@@ -205,7 +245,7 @@ function historyDialog(): string {
                           <strong>${escapeHtml(item.title)}</strong>
                           <div class="meta">${formatDate(item.createdAt)}</div>
                         </div>
-                        <button type="button" class="secondary" data-history="${item.id}">Deschide</button>
+                        <button type="button" class="secondary" data-history="${item.id}"><i data-lucide="folder-open"></i>Deschide</button>
                       </div>
                     `,
                   )
@@ -213,7 +253,7 @@ function historyDialog(): string {
           }
         </div>
         <footer>
-          <button type="button" class="secondary" id="close-history">Închide</button>
+          <button type="button" class="secondary" id="close-history"><i data-lucide="x"></i>Închide</button>
         </footer>
       </article>
     </dialog>
@@ -225,8 +265,8 @@ function panelsForm(): string {
     <section class="panel">
       <div class="section-head">
         <h2>Panouri</h2>
-        <button type="button" class="secondary" id="toggle-panels" aria-expanded="${state.panelsOpen}" aria-controls="panels-body">
-          ${state.panelsOpen ? "Restrânge" : "Extinde"}
+        <button type="button" class="secondary icon-button" id="toggle-panels" aria-expanded="${state.panelsOpen}" aria-controls="panels-body" aria-label="${state.panelsOpen ? "Restrânge panourile" : "Extinde panourile"}">
+          <i data-lucide="${state.panelsOpen ? "chevron-up" : "chevron-down"}"></i>
         </button>
       </div>
       <div class="section-body" id="panels-body" ${state.panelsOpen ? "" : "hidden"}>
@@ -235,7 +275,7 @@ function panelsForm(): string {
           ${state.panels.map((panel, index) => panelRow(panel, index)).join("")}
         </div>
         <div class="actions">
-          <button type="button" class="secondary" id="add-panel">Adaugă panou</button>
+          <button type="button" class="secondary" id="add-panel"><i data-lucide="plus"></i>Adaugă panou</button>
         </div>
       </div>
     </section>
@@ -247,8 +287,8 @@ function piecesForm(): string {
     <section class="panel">
       <div class="section-head">
         <h2>Piese</h2>
-        <button type="button" class="secondary" id="toggle-pieces" aria-expanded="${state.piecesOpen}" aria-controls="pieces-body">
-          ${state.piecesOpen ? "Restrânge" : "Extinde"}
+        <button type="button" class="secondary icon-button" id="toggle-pieces" aria-expanded="${state.piecesOpen}" aria-controls="pieces-body" aria-label="${state.piecesOpen ? "Restrânge piesele" : "Extinde piesele"}">
+          <i data-lucide="${state.piecesOpen ? "chevron-up" : "chevron-down"}"></i>
         </button>
       </div>
       <div class="section-body" id="pieces-body" ${state.piecesOpen ? "" : "hidden"}>
@@ -257,8 +297,8 @@ function piecesForm(): string {
           ${state.pieces.map((piece, index) => pieceRow(piece, index)).join("")}
         </div>
         <div class="actions">
-          <button type="button" class="secondary" id="add-piece">Adaugă piesă</button>
-          <button type="button" id="optimize">Calculează tăierea</button>
+          <button type="button" class="secondary" id="add-piece"><i data-lucide="plus"></i>Adaugă piesă</button>
+          <button type="button" id="optimize"><i data-lucide="calculator"></i>Calculează tăierea</button>
         </div>
       </div>
     </section>
@@ -272,7 +312,7 @@ function panelRow(panel: PanelInput, index: number): string {
       <label>Lățime<input data-field="widthMm" type="number" min="1" value="${panel.widthMm}" /></label>
       <label>Înălțime<input data-field="heightMm" type="number" min="1" value="${panel.heightMm}" /></label>
       <label>Buc<input data-field="quantity" type="number" min="1" value="${panel.quantity}" /></label>
-      <button type="button" class="secondary" data-remove-panel="${index}">Șterge</button>
+      <button type="button" class="secondary icon-button" data-remove-panel="${index}" aria-label="Șterge panoul"><i data-lucide="trash-2"></i></button>
     </div>
   `;
 }
@@ -288,7 +328,7 @@ function pieceRow(piece: PieceInput, index: number): string {
         <input data-field="canRotate" type="checkbox" ${piece.canRotate ? "checked" : ""} />
         Rotire
       </label>
-      <button type="button" class="secondary" data-remove-piece="${index}">Șterge</button>
+      <button type="button" class="secondary icon-button" data-remove-piece="${index}" aria-label="Șterge piesa"><i data-lucide="trash-2"></i></button>
     </div>
   `;
 }
@@ -308,8 +348,8 @@ function resultView(): string {
       <p>${escapeHtml(state.me?.email ?? "")} · ${formatDate(new Date().toISOString())}</p>
     </div>
     <div class="toolbar no-print">
-      <button type="button" id="recalculate" class="secondary">Altă variantă</button>
-      <button type="button" id="print">Tipărește varianta</button>
+      <button type="button" id="recalculate" class="secondary"><i data-lucide="refresh-cw"></i>Altă variantă</button>
+      <button type="button" id="print"><i data-lucide="printer"></i>Tipărește varianta</button>
     </div>
     <h2>Plan de tăiere</h2>
     <p class="meta">
