@@ -9,6 +9,9 @@ export type IdentityEnv = {
 export type ResolvedIdentity = {
   email: string;
   source: "access" | "local";
+  name: string | null;
+  pictureUrl: string | null;
+  logoutUrl: string | null;
 };
 
 const jwksByDomain = new Map<string, ReturnType<typeof createRemoteJWKSet>>();
@@ -25,7 +28,13 @@ export async function resolveIdentity(
   if (isLocalRequest(request)) {
     const email = (env.LOCAL_DEV_EMAIL || "local@taieturi.test").trim().toLowerCase();
     if (email) {
-      return { email, source: "local" };
+      return {
+        email,
+        source: "local",
+        name: null,
+        pictureUrl: null,
+        logoutUrl: null,
+      };
     }
   }
 
@@ -56,10 +65,60 @@ async function identityFromAccessJwt(
     if (!email) {
       return null;
     }
-    return { email, source: "access" };
+    const profile = await readAccessProfile(request, teamDomain, token);
+    return {
+      email,
+      source: "access",
+      name: profile.name,
+      pictureUrl: profile.pictureUrl,
+      logoutUrl: "/cdn-cgi/access/logout",
+    };
   } catch {
     return null;
   }
+}
+
+async function readAccessProfile(
+  request: Request,
+  teamDomain: string,
+  token: string,
+): Promise<{ name: string | null; pictureUrl: string | null }> {
+  try {
+    const cookie = request.headers.get("Cookie") ?? "";
+    const identityResponse = await fetch(`${teamDomain}/cdn-cgi/access/get-identity`, {
+      headers: {
+        Cookie: cookie.includes("CF_Authorization=")
+          ? cookie
+          : `CF_Authorization=${token}`,
+      },
+    });
+    if (!identityResponse.ok) {
+      return { name: null, pictureUrl: null };
+    }
+    const identity = (await identityResponse.json()) as Record<string, unknown>;
+    return {
+      name: typeof identity.name === "string" && identity.name.trim() ? identity.name.trim() : null,
+      pictureUrl: pictureFromIdentity(identity),
+    };
+  } catch {
+    return { name: null, pictureUrl: null };
+  }
+}
+
+function pictureFromIdentity(identity: Record<string, unknown>): string | null {
+  const oidc = identity.oidc_fields;
+  const candidates = [
+    identity.picture,
+    identity.picture_url,
+    oidc && typeof oidc === "object" ? (oidc as Record<string, unknown>).picture : null,
+    oidc && typeof oidc === "object" ? (oidc as Record<string, unknown>).avatar : null,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && /^https:\/\//.test(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
 }
 
 function jwksFor(teamDomain: string): ReturnType<typeof createRemoteJWKSet> {

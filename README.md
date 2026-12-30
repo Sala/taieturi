@@ -46,6 +46,6 @@ npm run deploy
 - `TEAM_DOMAIN` = `https://<echipa>.cloudflareaccess.com`
 - `POLICY_AUD` = tag-ul AUD al aplicației Access
 
-Worker-ul cu Static Assets nu primește `ctx.access`. Identitatea se citește din JWT-ul `Cf-Access-Jwt-Assertion`, validat cu `TEAM_DOMAIN` și `POLICY_AUD`. Emailul din JWT este chiriașul pentru setări și istoric.
+Worker-ul cu Static Assets nu primește `ctx.access`. Identitatea se citește din JWT-ul `Cf-Access-Jwt-Assertion`, validat cu `TEAM_DOMAIN` și `POLICY_AUD`. Emailul din JWT este chiriașul pentru setări și istoric. Fotografia utilizatorului vine din `/cdn-cgi/access/get-identity`, când furnizorul de identitate o trimite. Ieșirea din aplicație folosește `/cdn-cgi/access/logout`.
 
 Nu pune `LOCAL_DEV_EMAIL` în producție.

@@ -1,3 +1,5 @@
+import "@picocss/pico/css/pico.min.css";
+import "./styles.css";
 import type {
   LeftoverTexture,
   OptimizeResult,
@@ -8,7 +10,13 @@ import type {
 } from "../shared/types";
 
 type HistoryItem = { id: string; createdAt: string; title: string };
-type Me = { email: string; source: "access" | "local" };
+type Me = {
+  email: string;
+  source: "access" | "local";
+  name: string | null;
+  pictureUrl: string | null;
+  logoutUrl: string | null;
+};
 
 const state = {
   me: null as Me | null,
@@ -24,7 +32,8 @@ const state = {
   variantIndex: 0,
   history: [] as HistoryItem[],
   error: "",
-  busy: false,
+  menuOpen: false,
+  signedOut: false,
 };
 
 const root = document.querySelector<HTMLDivElement>("#app");
@@ -33,6 +42,7 @@ if (!root) {
 }
 const app: HTMLDivElement = root;
 
+document.addEventListener("click", closeMenuOnOutsideClick);
 void boot();
 
 async function boot(): Promise<void> {
@@ -58,56 +68,153 @@ async function boot(): Promise<void> {
 }
 
 function render(): void {
+  if (state.signedOut) {
+    app.innerHTML = `
+      <section class="signed-out">
+        <h1>Ai ieșit</h1>
+        <p>Sesiunea locală de probă s-a încheiat. Autentificarea reală rămâne la Cloudflare Access.</p>
+        <button type="button" id="resume-local">Revino în aplicație</button>
+      </section>
+    `;
+    document.querySelector("#resume-local")?.addEventListener("click", () => {
+      window.location.reload();
+    });
+    return;
+  }
+
   app.innerHTML = `
-    <header class="topbar">
-      <div>
-        <h1>Tăieturi PAL</h1>
-        <p class="lede">Introdu panourile și piesele în milimetri. Optimizatorul caută cât mai puține panouri, apoi resturi compacte.</p>
-      </div>
-      <div class="meta">
-        ${state.me ? `Conectat: ${escapeHtml(state.me.email)}` : "Neconectat"}
-        ${state.me?.source === "local" ? "<br>Identitate locală de probă" : ""}
+    <header class="app-header no-print">
+      <a class="brand" href="/" aria-label="Tăieturi PAL">
+        ${logoSvg()}
+        <span class="brand-copy">
+          <strong>Tăieturi PAL</strong>
+          <span>Panouri și piese în milimetri</span>
+        </span>
+      </a>
+      <div class="account">
+        <button type="button" class="avatar-button" id="account-button" aria-haspopup="menu" aria-expanded="${state.menuOpen}" aria-label="Meniu utilizator">
+          ${avatarMarkup()}
+        </button>
+        ${state.menuOpen ? accountMenu() : ""}
       </div>
     </header>
     ${state.error ? `<p class="error">${escapeHtml(state.error)}</p>` : ""}
-    <div class="layout">
-      <div class="forms no-print">
-        ${settingsForm()}
+    <div class="workspace">
+      <div class="stack no-print">
         ${panelsForm()}
         ${piecesForm()}
-        ${historyCard()}
       </div>
       <section class="result-card">
         ${resultView()}
       </section>
     </div>
+    ${settingsDialog()}
+    ${historyDialog()}
   `;
   bindEvents();
 }
 
-function settingsForm(): string {
+function logoSvg(): string {
   return `
-    <form class="panel" id="settings-form">
-      <h2>Setări</h2>
-      <div class="stack">
-        <label>Lățime panou implicit (mm)
-          <input name="panelWidthMm" type="number" min="1" value="${state.settings.panelWidthMm}" />
-        </label>
-        <label>Înălțime panou implicit (mm)
-          <input name="panelHeightMm" type="number" min="1" value="${state.settings.panelHeightMm}" />
-        </label>
-        <label>Grosime lamă (mm)
-          <input name="bladeThicknessMm" type="number" min="0" step="0.1" value="${state.settings.bladeThicknessMm}" />
-        </label>
-        <label>Textură rest
-          <select name="leftoverTexture">
-            <option value="diagonal" ${state.settings.leftoverTexture === "diagonal" ? "selected" : ""}>Linii oblice</option>
-            <option value="dots" ${state.settings.leftoverTexture === "dots" ? "selected" : ""}>Puncte</option>
-          </select>
-        </label>
-        <button type="submit">Salvează setările</button>
-      </div>
-    </form>
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <rect x="4" y="8" width="40" height="32" rx="3" fill="#d7e4c8" stroke="#2c3b28" stroke-width="2"/>
+      <path d="M24 8v32" stroke="#2f5d3a" stroke-width="2"/>
+      <path d="M8 28h12" stroke="#2c3b28" stroke-width="2"/>
+    </svg>
+  `;
+}
+
+function avatarMarkup(): string {
+  if (state.me?.pictureUrl) {
+    return `<img src="${escapeHtml(state.me.pictureUrl)}" alt="" />`;
+  }
+  return `
+    <span class="avatar-placeholder" title="Fotografie indisponibilă">
+      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+        <circle cx="12" cy="8" r="3.4" fill="currentColor"/>
+        <path d="M5 19.2c1.4-3.2 3.8-4.8 7-4.8s5.6 1.6 7 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+      </svg>
+    </span>
+  `;
+}
+
+function accountMenu(): string {
+  const label = state.me?.name || state.me?.email || "Utilizator";
+  return `
+    <div class="account-menu" role="menu">
+      <p>${escapeHtml(label)}</p>
+      <button type="button" role="menuitem" id="open-history">Istoric</button>
+      <button type="button" role="menuitem" id="open-settings">Setări</button>
+      <button type="button" role="menuitem" id="logout">Ieșire</button>
+    </div>
+  `;
+}
+
+function settingsDialog(): string {
+  return `
+    <dialog id="settings-dialog">
+      <article>
+        <header>
+          <h2>Setări</h2>
+        </header>
+        <form id="settings-form" class="stack">
+          <label>Lățime panou implicit (mm)
+            <input name="panelWidthMm" type="number" min="1" value="${state.settings.panelWidthMm}" />
+          </label>
+          <label>Înălțime panou implicit (mm)
+            <input name="panelHeightMm" type="number" min="1" value="${state.settings.panelHeightMm}" />
+          </label>
+          <label>Grosime lamă (mm)
+            <input name="bladeThicknessMm" type="number" min="0" step="0.1" value="${state.settings.bladeThicknessMm}" />
+          </label>
+          <label>Textură rest
+            <select name="leftoverTexture">
+              <option value="diagonal" ${state.settings.leftoverTexture === "diagonal" ? "selected" : ""}>Linii oblice</option>
+              <option value="dots" ${state.settings.leftoverTexture === "dots" ? "selected" : ""}>Puncte</option>
+            </select>
+          </label>
+          <div class="actions">
+            <button type="submit">Salvează setările</button>
+            <button type="button" class="secondary" id="close-settings">Închide</button>
+          </div>
+        </form>
+      </article>
+    </dialog>
+  `;
+}
+
+function historyDialog(): string {
+  return `
+    <dialog id="history-dialog">
+      <article>
+        <header>
+          <h2>Istoric</h2>
+        </header>
+        <p class="hint">Se salvează doar varianta aleasă și tipărită.</p>
+        <div class="history-list">
+          ${
+            state.history.length === 0
+              ? "<p class='hint'>Nu există tăieri salvate.</p>"
+              : state.history
+                  .map(
+                    (item) => `
+                      <div class="history-item">
+                        <div>
+                          <strong>${escapeHtml(item.title)}</strong>
+                          <div class="meta">${formatDate(item.createdAt)}</div>
+                        </div>
+                        <button type="button" class="secondary" data-history="${item.id}">Deschide</button>
+                      </div>
+                    `,
+                  )
+                  .join("")
+          }
+        </div>
+        <footer>
+          <button type="button" class="secondary" id="close-history">Închide</button>
+        </footer>
+      </article>
+    </dialog>
   `;
 }
 
@@ -119,7 +226,7 @@ function panelsForm(): string {
       <div class="stack" id="panel-list">
         ${state.panels.map((panel, index) => panelRow(panel, index)).join("")}
       </div>
-      <div class="actions" style="margin-top:12px">
+      <div class="actions">
         <button type="button" class="secondary" id="add-panel">Adaugă panou</button>
       </div>
     </section>
@@ -134,7 +241,7 @@ function piecesForm(): string {
       <div class="stack" id="piece-list">
         ${state.pieces.map((piece, index) => pieceRow(piece, index)).join("")}
       </div>
-      <div class="actions" style="margin-top:12px">
+      <div class="actions">
         <button type="button" class="secondary" id="add-piece">Adaugă piesă</button>
         <button type="button" id="optimize">Calculează tăierea</button>
       </div>
@@ -145,11 +252,11 @@ function piecesForm(): string {
 function panelRow(panel: PanelInput, index: number): string {
   return `
     <div class="panel-row" data-panel="${index}">
-      <label>Nume<input data-field="name" value="${escapeHtml(panel.name)}" /></label>
+      <label class="field-name">Nume<input data-field="name" value="${escapeHtml(panel.name)}" /></label>
       <label>Lățime<input data-field="widthMm" type="number" min="1" value="${panel.widthMm}" /></label>
       <label>Înălțime<input data-field="heightMm" type="number" min="1" value="${panel.heightMm}" /></label>
       <label>Buc<input data-field="quantity" type="number" min="1" value="${panel.quantity}" /></label>
-      <button type="button" class="ghost" data-remove-panel="${index}">Șterge</button>
+      <button type="button" class="secondary" data-remove-panel="${index}">Șterge</button>
     </div>
   `;
 }
@@ -157,43 +264,16 @@ function panelRow(panel: PanelInput, index: number): string {
 function pieceRow(piece: PieceInput, index: number): string {
   return `
     <div class="piece-row" data-piece="${index}">
-      <label>Nume<input data-field="name" value="${escapeHtml(piece.name)}" /></label>
+      <label class="field-name">Nume<input data-field="name" value="${escapeHtml(piece.name)}" /></label>
       <label>Lățime<input data-field="widthMm" type="number" min="1" value="${piece.widthMm}" /></label>
       <label>Înălțime<input data-field="heightMm" type="number" min="1" value="${piece.heightMm}" /></label>
       <label>Buc<input data-field="quantity" type="number" min="1" value="${piece.quantity}" /></label>
-      <label>Rotire
+      <label class="rotate-field">
         <input data-field="canRotate" type="checkbox" ${piece.canRotate ? "checked" : ""} />
+        Rotire
       </label>
-      <button type="button" class="ghost" data-remove-piece="${index}">Șterge</button>
+      <button type="button" class="secondary" data-remove-piece="${index}">Șterge</button>
     </div>
-  `;
-}
-
-function historyCard(): string {
-  return `
-    <section class="history-card">
-      <h2>Istoric</h2>
-      <p class="hint">Se salvează doar varianta aleasă și tipărită.</p>
-      <div class="history-list">
-        ${
-          state.history.length === 0
-            ? "<p class='hint'>Nu există tăieri salvate.</p>"
-            : state.history
-                .map(
-                  (item) => `
-                    <div class="history-item">
-                      <div>
-                        <strong>${escapeHtml(item.title)}</strong>
-                        <div class="meta">${formatDate(item.createdAt)}</div>
-                      </div>
-                      <button type="button" class="ghost" data-history="${item.id}">Deschide</button>
-                    </div>
-                  `,
-                )
-                .join("")
-        }
-      </div>
-    </section>
   `;
 }
 
@@ -292,6 +372,29 @@ function leftoverPattern(id: string, texture: LeftoverTexture): string {
 }
 
 function bindEvents(): void {
+  document.querySelector("#account-button")?.addEventListener("click", (event) => {
+    event.stopPropagation();
+    readForms();
+    state.menuOpen = !state.menuOpen;
+    render();
+  });
+  document.querySelector("#open-settings")?.addEventListener("click", () => {
+    state.menuOpen = false;
+    render();
+    document.querySelector<HTMLDialogElement>("#settings-dialog")?.showModal();
+  });
+  document.querySelector("#open-history")?.addEventListener("click", () => {
+    void openHistoryDialog();
+  });
+  document.querySelector("#logout")?.addEventListener("click", () => {
+    logout();
+  });
+  document.querySelector("#close-settings")?.addEventListener("click", () => {
+    document.querySelector<HTMLDialogElement>("#settings-dialog")?.close();
+  });
+  document.querySelector("#close-history")?.addEventListener("click", () => {
+    document.querySelector<HTMLDialogElement>("#history-dialog")?.close();
+  });
   document.querySelector("#settings-form")?.addEventListener("submit", (event) => {
     event.preventDefault();
     void saveSettings(event.currentTarget as HTMLFormElement);
@@ -341,6 +444,40 @@ function bindEvents(): void {
   });
 }
 
+function closeMenuOnOutsideClick(event: MouseEvent): void {
+  if (!state.menuOpen) {
+    return;
+  }
+  const target = event.target as Node | null;
+  if (target && document.querySelector(".account")?.contains(target)) {
+    return;
+  }
+  state.menuOpen = false;
+  render();
+}
+
+async function openHistoryDialog(): Promise<void> {
+  try {
+    state.history = await api<HistoryItem[]>("/api/history");
+    state.error = "";
+  } catch (error) {
+    state.error = error instanceof Error ? error.message : "Istoricul nu a putut fi citit.";
+  }
+  state.menuOpen = false;
+  render();
+  document.querySelector<HTMLDialogElement>("#history-dialog")?.showModal();
+}
+
+function logout(): void {
+  if (state.me?.logoutUrl) {
+    window.location.assign(state.me.logoutUrl);
+    return;
+  }
+  state.signedOut = true;
+  state.menuOpen = false;
+  render();
+}
+
 async function saveSettings(form: HTMLFormElement): Promise<void> {
   const data = new FormData(form);
   const settings: Settings = {
@@ -364,7 +501,7 @@ async function saveSettings(form: HTMLFormElement): Promise<void> {
 async function runOptimize(variantIndex: number): Promise<void> {
   readForms();
   readSettingsForm();
-  state.busy = true;
+  state.menuOpen = false;
   try {
     state.result = await api<OptimizeResult>("/api/optimize", {
       method: "POST",
@@ -439,10 +576,16 @@ function readSettingsForm(): void {
     return;
   }
   const data = new FormData(form);
+  const panelWidthMm = Number(data.get("panelWidthMm"));
+  const panelHeightMm = Number(data.get("panelHeightMm"));
+  const bladeThicknessMm = Number(data.get("bladeThicknessMm"));
+  if (!Number.isFinite(panelWidthMm) || !Number.isFinite(panelHeightMm) || !Number.isFinite(bladeThicknessMm)) {
+    return;
+  }
   state.settings = {
-    panelWidthMm: Number(data.get("panelWidthMm")),
-    panelHeightMm: Number(data.get("panelHeightMm")),
-    bladeThicknessMm: Number(data.get("bladeThicknessMm")),
+    panelWidthMm,
+    panelHeightMm,
+    bladeThicknessMm,
     leftoverTexture: data.get("leftoverTexture") === "dots" ? "dots" : "diagonal",
   };
 }

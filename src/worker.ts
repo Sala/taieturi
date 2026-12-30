@@ -36,7 +36,13 @@ export default {
       }
 
       if (url.pathname === "/api/me" && request.method === "GET") {
-        return json({ email: identity.email, source: identity.source });
+        return json({
+          email: identity.email,
+          source: identity.source,
+          name: identity.name,
+          pictureUrl: identity.pictureUrl,
+          logoutUrl: identity.logoutUrl,
+        });
       }
 
       if (url.pathname === "/api/settings" && request.method === "GET") {
