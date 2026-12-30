@@ -11,8 +11,10 @@ import {
   Plus,
   Printer,
   RefreshCw,
+  RotateCw,
   Save,
   Settings as SettingsIcon,
+  Slash,
   Trash2,
   X,
 } from "lucide";
@@ -124,9 +126,7 @@ function render(): void {
         ${panelsForm()}
         ${piecesForm()}
       </div>
-      <section class="result-card">
-        ${resultView()}
-      </section>
+      ${state.result ? `<section class="result-card">${resultView()}</section>` : ""}
     </div>
     ${settingsDialog()}
     ${historyDialog()}
@@ -148,8 +148,10 @@ function paintIcons(): void {
       Plus,
       Printer,
       RefreshCw,
+      RotateCw,
       Save,
       Settings: SettingsIcon,
+      Slash,
       Trash2,
       X,
     },
@@ -265,7 +267,7 @@ function panelsForm(): string {
     <section class="panel">
       <div class="section-head">
         <h2>Panouri</h2>
-        <button type="button" class="secondary icon-button" id="toggle-panels" aria-expanded="${state.panelsOpen}" aria-controls="panels-body" aria-label="${state.panelsOpen ? "Restrânge panourile" : "Extinde panourile"}">
+        <button type="button" class="icon-button" id="toggle-panels" aria-expanded="${state.panelsOpen}" aria-controls="panels-body" aria-label="${state.panelsOpen ? "Restrânge panourile" : "Extinde panourile"}">
           <i data-lucide="${state.panelsOpen ? "chevron-up" : "chevron-down"}"></i>
         </button>
       </div>
@@ -287,12 +289,12 @@ function piecesForm(): string {
     <section class="panel">
       <div class="section-head">
         <h2>Piese</h2>
-        <button type="button" class="secondary icon-button" id="toggle-pieces" aria-expanded="${state.piecesOpen}" aria-controls="pieces-body" aria-label="${state.piecesOpen ? "Restrânge piesele" : "Extinde piesele"}">
+        <button type="button" class="icon-button" id="toggle-pieces" aria-expanded="${state.piecesOpen}" aria-controls="pieces-body" aria-label="${state.piecesOpen ? "Restrânge piesele" : "Extinde piesele"}">
           <i data-lucide="${state.piecesOpen ? "chevron-up" : "chevron-down"}"></i>
         </button>
       </div>
       <div class="section-body" id="pieces-body" ${state.piecesOpen ? "" : "hidden"}>
-        <p class="hint">Piesele se taie la cota introdusă. Debifează rotirea când fibra trebuie păstrată.</p>
+        <p class="hint">Piesele se taie la cota introdusă. Apasă iconița de rotire când fibra trebuie păstrată.</p>
         <div class="stack" id="piece-list">
           ${state.pieces.map((piece, index) => pieceRow(piece, index)).join("")}
         </div>
@@ -308,11 +310,11 @@ function piecesForm(): string {
 function panelRow(panel: PanelInput, index: number): string {
   return `
     <div class="panel-row" data-panel="${index}">
-      <label>Nume<input data-field="name" value="${escapeHtml(panel.name)}" /></label>
       <label>Lățime<input data-field="widthMm" type="number" min="1" value="${panel.widthMm}" /></label>
       <label>Înălțime<input data-field="heightMm" type="number" min="1" value="${panel.heightMm}" /></label>
       <label>Buc<input data-field="quantity" type="number" min="1" value="${panel.quantity}" /></label>
-      <button type="button" class="secondary icon-button" data-remove-panel="${index}" aria-label="Șterge panoul"><i data-lucide="trash-2"></i></button>
+      <label class="field-name">Nume<input data-field="name" value="${escapeHtml(panel.name)}" /></label>
+      <button type="button" class="icon-button" data-remove-panel="${index}" aria-label="Șterge panoul"><i data-lucide="trash-2"></i></button>
     </div>
   `;
 }
@@ -320,15 +322,17 @@ function panelRow(panel: PanelInput, index: number): string {
 function pieceRow(piece: PieceInput, index: number): string {
   return `
     <div class="piece-row" data-piece="${index}">
-      <label>Nume<input data-field="name" value="${escapeHtml(piece.name)}" /></label>
       <label>Lățime<input data-field="widthMm" type="number" min="1" value="${piece.widthMm}" /></label>
       <label>Înălțime<input data-field="heightMm" type="number" min="1" value="${piece.heightMm}" /></label>
       <label>Buc<input data-field="quantity" type="number" min="1" value="${piece.quantity}" /></label>
-      <label class="rotate-field">
-        <input data-field="canRotate" type="checkbox" ${piece.canRotate ? "checked" : ""} />
-        Rotire
-      </label>
-      <button type="button" class="secondary icon-button" data-remove-piece="${index}" aria-label="Șterge piesa"><i data-lucide="trash-2"></i></button>
+      <button type="button" class="icon-button rotate-button" data-rotate="${index}" data-can-rotate="${piece.canRotate ? "true" : "false"}" aria-pressed="${piece.canRotate}" aria-label="${piece.canRotate ? "Rotire permisă" : "Rotire blocată"}">
+        <span class="rotate-icon">
+          <i data-lucide="rotate-cw"></i>
+          ${piece.canRotate ? "" : `<i data-lucide="slash" class="rotate-slash"></i>`}
+        </span>
+      </button>
+      <label class="field-name">Nume<input data-field="name" value="${escapeHtml(piece.name)}" /></label>
+      <button type="button" class="icon-button" data-remove-piece="${index}" aria-label="Șterge piesa"><i data-lucide="trash-2"></i></button>
     </div>
   `;
 }
@@ -362,7 +366,7 @@ function resultView(): string {
     ${
       result.unplaced.length
         ? `<p class="error">Piese neplasate: ${result.unplaced
-            .map((piece) => `${escapeHtml(piece.name)} ${piece.widthMm}×${piece.heightMm}`)
+            .map((piece) => `${escapeHtml(piece.name.trim() || `${piece.widthMm}×${piece.heightMm}`)}${piece.name.trim() ? ` ${piece.widthMm}×${piece.heightMm}` : ""}`)
             .join(", ")}</p>`
         : ""
     }
@@ -399,10 +403,15 @@ function panelSvg(panel: PackedPanel, index: number): string {
       const y = pad + piece.yMm * scale;
       const w = piece.widthMm * scale;
       const h = piece.heightMm * scale;
-      const label = `${piece.name} ${piece.widthMm}×${piece.heightMm}`;
+      const fontSize = Math.max(10, Math.min(16, w / 8));
+      const label = pieceLabel(piece.name, piece.widthMm, piece.heightMm, w, h, fontSize);
       return `
         <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#d7e4c8" stroke="#2c3b28" />
-        <text x="${x + w / 2}" y="${y + h / 2}" text-anchor="middle" dominant-baseline="middle" font-size="${Math.max(10, Math.min(16, w / 8))}" fill="#1f241c">${escapeHtml(label)}</text>
+        ${
+          label
+            ? `<text x="${x + w / 2}" y="${y + h / 2}" text-anchor="middle" dominant-baseline="middle" font-size="${fontSize}" fill="#1f241c">${escapeHtml(label)}</text>`
+            : ""
+        }
       `;
     })
     .join("");
@@ -418,6 +427,26 @@ function panelSvg(panel: PackedPanel, index: number): string {
       </svg>
     </figure>
   `;
+}
+
+function pieceLabel(
+  name: string,
+  widthMm: number,
+  heightMm: number,
+  widthPx: number,
+  heightPx: number,
+  fontSize: number,
+): string {
+  const size = `${widthMm}×${heightMm}`;
+  const trimmed = name.trim();
+  if (trimmed) {
+    return `${trimmed} ${size}`;
+  }
+  const estimatedWidth = size.length * fontSize * 0.58;
+  if (estimatedWidth <= widthPx - 8 && fontSize + 6 <= heightPx) {
+    return size;
+  }
+  return "";
 }
 
 function leftoverPattern(id: string, texture: LeftoverTexture): string {
@@ -477,7 +506,7 @@ function bindEvents(): void {
   });
   document.querySelector("#add-piece")?.addEventListener("click", () => {
     readForms();
-    state.pieces.push({ name: "Piesă", widthMm: 400, heightMm: 300, quantity: 1, canRotate: true });
+    state.pieces.push({ name: "", widthMm: 400, heightMm: 300, quantity: 1, canRotate: true });
     render();
   });
   document.querySelector("#optimize")?.addEventListener("click", () => {
@@ -493,6 +522,18 @@ function bindEvents(): void {
     button.addEventListener("click", () => {
       readForms();
       state.panels.splice(Number(button.dataset.removePanel), 1);
+      render();
+    });
+  });
+  document.querySelectorAll<HTMLButtonElement>("[data-rotate]").forEach((button) => {
+    button.addEventListener("click", () => {
+      readForms();
+      const index = Number(button.dataset.rotate);
+      const piece = state.pieces[index];
+      if (!piece) {
+        return;
+      }
+      piece.canRotate = !piece.canRotate;
       render();
     });
   });
@@ -668,13 +709,13 @@ function readForms(): void {
   });
   document.querySelectorAll<HTMLElement>("[data-piece]").forEach((row) => {
     const index = Number(row.dataset.piece);
-    const rotate = row.querySelector<HTMLInputElement>("[data-field=canRotate]");
+    const rotate = row.querySelector<HTMLButtonElement>("[data-rotate]");
     state.pieces[index] = {
       name: inputValue(row, "name"),
       widthMm: Number(inputValue(row, "widthMm")),
       heightMm: Number(inputValue(row, "heightMm")),
       quantity: Number(inputValue(row, "quantity")),
-      canRotate: Boolean(rotate?.checked),
+      canRotate: rotate?.dataset.canRotate !== "false",
     };
   });
 }

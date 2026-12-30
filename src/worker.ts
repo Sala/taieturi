@@ -294,17 +294,11 @@ function parsePiece(item: unknown): PieceInput | null {
   const widthMm = asPositiveInt(value.widthMm);
   const heightMm = asPositiveInt(value.heightMm);
   const quantity = asPositiveInt(value.quantity);
-  if (
-    widthMm === null ||
-    heightMm === null ||
-    quantity === null ||
-    typeof value.name !== "string" ||
-    value.name.trim() === ""
-  ) {
+  if (widthMm === null || heightMm === null || quantity === null) {
     return null;
   }
   return {
-    name: value.name.trim().slice(0, 80),
+    name: typeof value.name === "string" ? value.name.trim().slice(0, 80) : "",
     widthMm,
     heightMm,
     quantity,

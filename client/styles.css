@@ -217,15 +217,15 @@ dialog article {
 }
 
 .panel-row {
-  grid-template-columns: minmax(7rem, 1.6fr) repeat(3, minmax(5.2rem, 0.7fr)) auto;
+  grid-template-columns: repeat(3, minmax(5.2rem, 0.7fr)) minmax(7rem, 1.6fr) auto;
 }
 
 .piece-row {
-  grid-template-columns: minmax(7rem, 1.6fr) repeat(3, minmax(5.2rem, 0.7fr)) 6.2rem auto;
+  grid-template-columns: repeat(3, minmax(5.2rem, 0.7fr)) auto minmax(7rem, 1.6fr) auto;
 }
 
-.rotate-field {
-  min-width: 6.2rem;
+.field-name {
+  min-width: 0;
 }
 
 .panel-row label,
@@ -266,11 +266,60 @@ button svg {
   flex: none;
 }
 
-.icon-button {
+button svg {
+  opacity: 0.62;
+}
+
+button:hover svg,
+button:focus-visible svg {
+  opacity: 1;
+}
+
+.icon-button,
+.icon-button:hover,
+.icon-button:focus,
+.icon-button:active {
   width: 2rem;
   min-width: 2rem;
   height: 2rem;
   padding: 0;
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: #8b9286;
+}
+
+.icon-button:hover,
+.icon-button:focus-visible {
+  color: var(--ink);
+}
+
+.icon-button svg {
+  opacity: 0.7;
+}
+
+.icon-button:hover svg,
+.icon-button:focus-visible svg {
+  opacity: 1;
+}
+
+.rotate-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+}
+
+.rotate-slash {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+
+.rotate-button[aria-pressed="false"] {
+  color: #6d7468;
 }
 
 .panel-row > button,
@@ -279,21 +328,6 @@ button svg {
   margin-bottom: 0;
 }
 
-.piece-row input[type="checkbox"] {
-  width: 1.05em;
-  height: 1.05em;
-  margin: 0;
-  flex: none;
-}
-
-.rotate-field {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  min-height: 2rem;
-  white-space: nowrap;
-}
 
 .actions,
 .toolbar {
@@ -386,13 +420,11 @@ dialog article {
 @media (max-width: 900px) {
   .panel-row,
   .piece-row {
-    grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(4.4rem, 0.7fr));
+    grid-template-columns: repeat(3, minmax(4.4rem, 0.7fr)) auto;
   }
 
-  .panel-row > button,
-  .piece-row > button,
-  .rotate-field {
-    grid-column: auto;
+  .field-name {
+    grid-column: 1 / -1;
   }
 
   .brand-copy span {
@@ -406,8 +438,7 @@ dialog article {
     grid-template-columns: 1fr 1fr;
   }
 
-  .panel-row label:first-child,
-  .piece-row label:first-child {
+  .field-name {
     grid-column: 1 / -1;
   }
 }
