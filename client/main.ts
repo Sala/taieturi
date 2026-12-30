@@ -34,6 +34,8 @@ const state = {
   error: "",
   menuOpen: false,
   signedOut: false,
+  panelsOpen: true,
+  piecesOpen: true,
 };
 
 const root = document.querySelector<HTMLDivElement>("#app");
@@ -221,13 +223,20 @@ function historyDialog(): string {
 function panelsForm(): string {
   return `
     <section class="panel">
-      <h2>Panouri</h2>
-      <p class="hint">Cantitățile sunt stocul disponibil. Dimensiunile sunt în milimetri.</p>
-      <div class="stack" id="panel-list">
-        ${state.panels.map((panel, index) => panelRow(panel, index)).join("")}
+      <div class="section-head">
+        <h2>Panouri</h2>
+        <button type="button" class="secondary" id="toggle-panels" aria-expanded="${state.panelsOpen}" aria-controls="panels-body">
+          ${state.panelsOpen ? "Restrânge" : "Extinde"}
+        </button>
       </div>
-      <div class="actions">
-        <button type="button" class="secondary" id="add-panel">Adaugă panou</button>
+      <div class="section-body" id="panels-body" ${state.panelsOpen ? "" : "hidden"}>
+        <p class="hint">Cantitățile sunt stocul disponibil. Dimensiunile sunt în milimetri.</p>
+        <div class="stack" id="panel-list">
+          ${state.panels.map((panel, index) => panelRow(panel, index)).join("")}
+        </div>
+        <div class="actions">
+          <button type="button" class="secondary" id="add-panel">Adaugă panou</button>
+        </div>
       </div>
     </section>
   `;
@@ -236,14 +245,21 @@ function panelsForm(): string {
 function piecesForm(): string {
   return `
     <section class="panel">
-      <h2>Piese</h2>
-      <p class="hint">Piesele se taie la cota introdusă. Debifează rotirea când fibra trebuie păstrată.</p>
-      <div class="stack" id="piece-list">
-        ${state.pieces.map((piece, index) => pieceRow(piece, index)).join("")}
+      <div class="section-head">
+        <h2>Piese</h2>
+        <button type="button" class="secondary" id="toggle-pieces" aria-expanded="${state.piecesOpen}" aria-controls="pieces-body">
+          ${state.piecesOpen ? "Restrânge" : "Extinde"}
+        </button>
       </div>
-      <div class="actions">
-        <button type="button" class="secondary" id="add-piece">Adaugă piesă</button>
-        <button type="button" id="optimize">Calculează tăierea</button>
+      <div class="section-body" id="pieces-body" ${state.piecesOpen ? "" : "hidden"}>
+        <p class="hint">Piesele se taie la cota introdusă. Debifează rotirea când fibra trebuie păstrată.</p>
+        <div class="stack" id="piece-list">
+          ${state.pieces.map((piece, index) => pieceRow(piece, index)).join("")}
+        </div>
+        <div class="actions">
+          <button type="button" class="secondary" id="add-piece">Adaugă piesă</button>
+          <button type="button" id="optimize">Calculează tăierea</button>
+        </div>
       </div>
     </section>
   `;
@@ -252,7 +268,7 @@ function piecesForm(): string {
 function panelRow(panel: PanelInput, index: number): string {
   return `
     <div class="panel-row" data-panel="${index}">
-      <label class="field-name">Nume<input data-field="name" value="${escapeHtml(panel.name)}" /></label>
+      <label>Nume<input data-field="name" value="${escapeHtml(panel.name)}" /></label>
       <label>Lățime<input data-field="widthMm" type="number" min="1" value="${panel.widthMm}" /></label>
       <label>Înălțime<input data-field="heightMm" type="number" min="1" value="${panel.heightMm}" /></label>
       <label>Buc<input data-field="quantity" type="number" min="1" value="${panel.quantity}" /></label>
@@ -264,7 +280,7 @@ function panelRow(panel: PanelInput, index: number): string {
 function pieceRow(piece: PieceInput, index: number): string {
   return `
     <div class="piece-row" data-piece="${index}">
-      <label class="field-name">Nume<input data-field="name" value="${escapeHtml(piece.name)}" /></label>
+      <label>Nume<input data-field="name" value="${escapeHtml(piece.name)}" /></label>
       <label>Lățime<input data-field="widthMm" type="number" min="1" value="${piece.widthMm}" /></label>
       <label>Înălțime<input data-field="heightMm" type="number" min="1" value="${piece.heightMm}" /></label>
       <label>Buc<input data-field="quantity" type="number" min="1" value="${piece.quantity}" /></label>
@@ -398,6 +414,16 @@ function bindEvents(): void {
   document.querySelector("#settings-form")?.addEventListener("submit", (event) => {
     event.preventDefault();
     void saveSettings(event.currentTarget as HTMLFormElement);
+  });
+  document.querySelector("#toggle-panels")?.addEventListener("click", () => {
+    readForms();
+    state.panelsOpen = !state.panelsOpen;
+    render();
+  });
+  document.querySelector("#toggle-pieces")?.addEventListener("click", () => {
+    readForms();
+    state.piecesOpen = !state.piecesOpen;
+    render();
   });
   document.querySelector("#add-panel")?.addEventListener("click", () => {
     readForms();

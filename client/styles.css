@@ -23,6 +23,11 @@
   --pico-border-radius: 10px;
   --pico-card-background-color: #fffdf8;
   --pico-card-border-color: #d5cbb8;
+  --pico-font-size: 93.75%;
+  --pico-line-height: 1.35;
+  --pico-form-element-spacing-vertical: 0.35rem;
+  --pico-form-element-spacing-horizontal: 0.55rem;
+  --pico-spacing: 0.7rem;
 }
 
 body {
@@ -152,8 +157,8 @@ body {
 
 .workspace > .stack {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
+  grid-template-columns: 1fr;
+  gap: 12px;
 }
 
 .workspace > *,
@@ -169,43 +174,81 @@ dialog article {
 
 .panel,
 .result-card {
-  padding: 18px;
+  padding: 14px;
   border: 1px solid var(--line);
   border-radius: 14px;
 }
 
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.section-head h2,
+.result-card h2,
+.panel h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.section-body {
+  display: grid;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.section-body[hidden] {
+  display: none;
+}
+
 .stack {
   display: grid;
-  gap: 14px;
+  gap: 8px;
 }
 
 .panel-row,
 .piece-row {
   display: grid;
-  grid-template-columns: repeat(3, minmax(5.5rem, 1fr));
   gap: 8px;
   align-items: end;
 }
 
-.panel-row > button,
-.piece-row > button {
-  justify-self: start;
+.panel-row {
+  grid-template-columns: minmax(7rem, 1.6fr) repeat(3, minmax(5.2rem, 0.7fr)) auto;
 }
 
-.field-name {
-  grid-column: 1 / -1;
+.piece-row {
+  grid-template-columns: minmax(7rem, 1.6fr) repeat(3, minmax(5.2rem, 0.7fr)) 6.2rem auto;
+}
+
+.rotate-field {
+  min-width: 6.2rem;
+}
+
+.panel-row label,
+.piece-row label {
+  margin: 0;
+  font-size: 0.82rem;
 }
 
 .panel-row input,
 .piece-row input[type="number"],
 .piece-row input[data-field="name"] {
   min-width: 0;
-  padding-inline: 8px;
+  margin: 0;
+}
+
+button,
+input,
+select {
+  font-size: 0.9rem;
 }
 
 .piece-row input[type="checkbox"] {
-  width: 1.25em;
-  height: 1.25em;
+  width: 1.05em;
+  height: 1.05em;
   margin: 0;
   flex: none;
 }
@@ -213,9 +256,10 @@ dialog article {
 .rotate-field {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   margin: 0;
-  min-height: 2.5rem;
+  min-height: 2rem;
+  white-space: nowrap;
 }
 
 .actions,
@@ -306,21 +350,31 @@ dialog article {
 }
 
 @media (max-width: 900px) {
-  .workspace > .stack {
-    grid-template-columns: 1fr;
+  .panel-row,
+  .piece-row {
+    grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(4.4rem, 0.7fr));
   }
 
+  .panel-row > button,
+  .piece-row > button,
+  .rotate-field {
+    grid-column: auto;
+  }
+
+  .brand-copy span {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
   .panel-row,
   .piece-row {
     grid-template-columns: 1fr 1fr;
   }
 
-  .field-name {
+  .panel-row label:first-child,
+  .piece-row label:first-child {
     grid-column: 1 / -1;
-  }
-
-  .brand-copy span {
-    display: none;
   }
 }
 
