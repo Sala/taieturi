@@ -1,3 +1,7 @@
 # Stand-in for the Cloudflare Access email during local development.
-# Copy this file to .dev.vars. The Worker uses it only on localhost.
+# Copy this file to .dev.vars. The Worker uses LOCAL_DEV_EMAIL only on localhost.
 LOCAL_DEV_EMAIL=local@taieturi.test
+
+# Optional locally. Production values live in the Cloudflare dashboard.
+# TEAM_DOMAIN=https://<team>.cloudflareaccess.com
+# POLICY_AUD=<access-application-aud>

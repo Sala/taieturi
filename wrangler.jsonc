@@ -4,12 +4,9 @@
   "main": "src/worker.ts",
   "compatibility_date": "2026-12-30",
   "compatibility_flags": ["nodejs_compat"],
-  "routes": [
-    {
-      "pattern": "timmobimar.salagean.dev",
-      "custom_domain": true
-    }
-  ],
+  "workers_dev": false,
+  "preview_urls": false,
+  "keep_vars": true,
   "observability": {
     "enabled": true,
     "logs": { "enabled": true, "head_sampling_rate": 1 },
@@ -25,13 +22,10 @@
     {
       "binding": "DB",
       "database_name": "taieturi",
-      "database_id": "00000000-0000-0000-0000-000000000001",
       "migrations_dir": "migrations"
     }
   ],
   "vars": {
-    "TEAM_DOMAIN": "",
-    "POLICY_AUD": "",
     "LOCAL_DEV_EMAIL": ""
   }
 }

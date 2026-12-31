@@ -1,8 +1,8 @@
 import { createRemoteJWKSet, jwtVerify } from "jose";
 
 export type IdentityEnv = {
-  TEAM_DOMAIN: string;
-  POLICY_AUD: string;
+  TEAM_DOMAIN?: string;
+  POLICY_AUD?: string;
   LOCAL_DEV_EMAIL?: string;
 };
 
@@ -45,8 +45,8 @@ async function identityFromAccessJwt(
   request: Request,
   env: IdentityEnv,
 ): Promise<ResolvedIdentity | null> {
-  const teamDomain = env.TEAM_DOMAIN.trim();
-  const audience = env.POLICY_AUD.trim();
+  const teamDomain = (env.TEAM_DOMAIN || "").trim();
+  const audience = (env.POLICY_AUD || "").trim();
   if (!teamDomain || !audience) {
     return null;
   }
@@ -136,7 +136,7 @@ function isLocalRequest(request: Request): boolean {
   if (hostname === "localhost" || hostname === "127.0.0.1") {
     return true;
   }
-  // Wrangler maps a Custom Domain onto local requests, so the hostname is no longer localhost.
+  // Wrangler can rewrite local request hostnames, so localhost is not always present.
   const connectingIp = request.headers.get("cf-connecting-ip");
   return connectingIp === "127.0.0.1" || connectingIp === "::1";
 }
