@@ -1,5 +1,7 @@
 :root,
-:root:not([data-theme="dark"]) {
+:root:not([data-theme="dark"]),
+:root[data-theme="light"] {
+  color-scheme: light;
   --bg: #f4f1ea;
   --paper: #fffdf8;
   --ink: #1f241c;
@@ -28,6 +30,31 @@
   --pico-form-element-spacing-vertical: 0.35rem;
   --pico-form-element-spacing-horizontal: 0.55rem;
   --pico-spacing: 0.7rem;
+  --pico-form-element-background-color: #fffdf8;
+  --pico-form-element-border-color: #d5cbb8;
+  --pico-form-element-color: #1f241c;
+  --pico-form-element-placeholder-color: #5f6758;
+  --pico-form-element-active-background-color: #fffdf8;
+  --pico-form-element-focus-color: #2f5d3a;
+}
+
+@media only screen and (prefers-color-scheme: dark) {
+  :root,
+  :root:not([data-theme]),
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --pico-background-color: #f4f1ea;
+    --pico-color: #1f241c;
+    --pico-muted-color: #5f6758;
+    --pico-form-element-background-color: #fffdf8;
+    --pico-form-element-border-color: #d5cbb8;
+    --pico-form-element-color: #1f241c;
+    --pico-form-element-placeholder-color: #5f6758;
+    --pico-form-element-active-background-color: #fffdf8;
+    --pico-form-element-focus-color: #2f5d3a;
+    --pico-card-background-color: #fffdf8;
+    --pico-card-border-color: #d5cbb8;
+  }
 }
 
 body {
@@ -248,6 +275,15 @@ button,
 input,
 select {
   font-size: 0.9rem;
+}
+
+input,
+select,
+textarea {
+  background-color: #fffdf8;
+  color: #1f241c;
+  border-color: #d5cbb8;
+  color-scheme: light;
 }
 
 button {

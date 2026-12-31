@@ -133,5 +133,10 @@ function jwksFor(teamDomain: string): ReturnType<typeof createRemoteJWKSet> {
 
 function isLocalRequest(request: Request): boolean {
   const hostname = new URL(request.url).hostname;
-  return hostname === "localhost" || hostname === "127.0.0.1";
+  if (hostname === "localhost" || hostname === "127.0.0.1") {
+    return true;
+  }
+  // Wrangler maps a Custom Domain onto local requests, so the hostname is no longer localhost.
+  const connectingIp = request.headers.get("cf-connecting-ip");
+  return connectingIp === "127.0.0.1" || connectingIp === "::1";
 }

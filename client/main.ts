@@ -81,9 +81,7 @@ async function boot(): Promise<void> {
         quantity: 4,
       },
     ];
-    state.pieces = [
-      { name: "Laterală", widthMm: 800, heightMm: 400, quantity: 2, canRotate: true },
-    ];
+    state.pieces = [{ name: "", widthMm: 0, heightMm: 0, quantity: 0, canRotate: true }];
   } catch (error) {
     state.error = error instanceof Error ? error.message : "Aplicația nu a putut porni.";
   }
@@ -329,9 +327,9 @@ function panelRow(panel: PanelInput, index: number): string {
 function pieceRow(piece: PieceInput, index: number): string {
   return `
     <div class="piece-row" data-piece="${index}">
-      <label>Lățime<input data-field="widthMm" type="number" min="1" value="${piece.widthMm}" /></label>
-      <label>Înălțime<input data-field="heightMm" type="number" min="1" value="${piece.heightMm}" /></label>
-      <label>Buc<input data-field="quantity" type="number" min="1" value="${piece.quantity}" /></label>
+      <label>Lățime<input data-field="widthMm" type="number" min="1" value="${piece.widthMm > 0 ? piece.widthMm : ""}" /></label>
+      <label>Înălțime<input data-field="heightMm" type="number" min="1" value="${piece.heightMm > 0 ? piece.heightMm : ""}" /></label>
+      <label>Buc<input data-field="quantity" type="number" min="1" value="${piece.quantity > 0 ? piece.quantity : ""}" /></label>
       <button type="button" class="icon-button rotate-button" data-rotate="${index}" data-can-rotate="${piece.canRotate ? "true" : "false"}" aria-pressed="${piece.canRotate}" aria-label="${piece.canRotate ? "Rotire permisă" : "Rotire blocată"}">
         <span class="rotate-icon">
           <i data-lucide="rotate-cw"></i>
@@ -557,8 +555,39 @@ function bindEvents(): void {
   });
   document.querySelector("#add-piece")?.addEventListener("click", () => {
     readForms();
-    state.pieces.push({ name: "", widthMm: 400, heightMm: 300, quantity: 1, canRotate: true });
+    state.pieces.push({ name: "", widthMm: 0, heightMm: 0, quantity: 0, canRotate: true });
     render();
+  });
+  document.querySelectorAll<HTMLInputElement>(".panel-row input, .piece-row input").forEach((input) => {
+    input.addEventListener("keydown", (event) => {
+      if (event.key !== "Enter" || event.isComposing) {
+        return;
+      }
+      event.preventDefault();
+      const row = input.closest<HTMLElement>(".panel-row, .piece-row");
+      if (!row) {
+        return;
+      }
+      readForms();
+      if (row.classList.contains("panel-row")) {
+        state.panels.push({
+          name: "PAL",
+          widthMm: state.settings.panelWidthMm,
+          heightMm: state.settings.panelHeightMm,
+          quantity: 1,
+        });
+        render();
+        document
+          .querySelector<HTMLInputElement>(`[data-panel="${state.panels.length - 1}"] input`)
+          ?.focus();
+        return;
+      }
+      state.pieces.push({ name: "", widthMm: 0, heightMm: 0, quantity: 0, canRotate: true });
+      render();
+      document
+        .querySelector<HTMLInputElement>(`[data-piece="${state.pieces.length - 1}"] input`)
+        ?.focus();
+    });
   });
   document.querySelector("#optimize")?.addEventListener("click", () => {
     void runOptimize(0);
@@ -660,12 +689,20 @@ async function runOptimize(variantIndex: number): Promise<void> {
   readForms();
   readSettingsForm();
   state.menuOpen = false;
+  const pieces = state.pieces.filter(
+    (piece) => piece.widthMm > 0 && piece.heightMm > 0 && piece.quantity > 0,
+  );
+  if (pieces.length === 0) {
+    state.error = "Completează lățimea, înălțimea și numărul de bucăți pentru cel puțin o piesă.";
+    render();
+    return;
+  }
   try {
     state.result = await api<OptimizeResult>("/api/optimize", {
       method: "POST",
       body: JSON.stringify({
         panels: state.panels,
-        pieces: state.pieces,
+        pieces,
         bladeThicknessMm: state.settings.bladeThicknessMm,
         variantIndex,
       }),
