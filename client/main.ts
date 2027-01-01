@@ -393,7 +393,9 @@ function panelRow(panel: PanelInput, index: number): string {
       <label class="field-size">Înălțime (${state.settings.lengthUnit})<input data-field="heightMm" type="number" min="${lengthInputMin(state.settings.lengthUnit, false)}" step="${lengthInputStep(state.settings.lengthUnit)}" value="${formatLength(panel.heightMm, state.settings.lengthUnit)}" /></label>
       <label class="field-qty">Buc<input data-field="quantity" type="number" min="1" value="${panel.quantity}" /></label>
       <label class="field-name">Nume<input data-field="name" value="${escapeHtml(panel.name)}" /></label>
-      <button type="button" class="icon-button" data-remove-panel="${index}" aria-label="Șterge panoul"><i data-lucide="trash-2"></i></button>
+      <div class="row-icons">
+        <button type="button" class="icon-button" data-remove-panel="${index}" aria-label="Șterge panoul"><i data-lucide="trash-2"></i></button>
+      </div>
     </div>
   `;
 }
@@ -404,18 +406,20 @@ function pieceRow(piece: PieceInput, index: number): string {
       <label class="field-size">Lățime (${state.settings.lengthUnit})<input data-field="widthMm" type="number" min="${lengthInputMin(state.settings.lengthUnit, false)}" step="${lengthInputStep(state.settings.lengthUnit)}" value="${piece.widthMm > 0 ? formatLength(piece.widthMm, state.settings.lengthUnit) : ""}" /></label>
       <label class="field-size">Înălțime (${state.settings.lengthUnit})<input data-field="heightMm" type="number" min="${lengthInputMin(state.settings.lengthUnit, false)}" step="${lengthInputStep(state.settings.lengthUnit)}" value="${piece.heightMm > 0 ? formatLength(piece.heightMm, state.settings.lengthUnit) : ""}" /></label>
       <label class="field-qty">Buc<input data-field="quantity" type="number" min="1" value="${piece.quantity > 0 ? piece.quantity : ""}" /></label>
-      <button type="button" class="icon-button rotate-button" data-rotate="${index}" data-can-rotate="${piece.canRotate ? "true" : "false"}" aria-pressed="${piece.canRotate}" aria-label="${piece.canRotate ? "Rotire permisă" : "Rotire blocată"}">
-        <span class="rotate-icon">
-          <i data-lucide="rotate-cw"></i>
-          ${piece.canRotate ? "" : `<i data-lucide="slash" class="rotate-slash"></i>`}
-        </span>
-      </button>
       ${
         state.settings.showPieceNames
           ? `<label class="field-name">Nume<input data-field="name" value="${escapeHtml(piece.name)}" /></label>`
           : ""
       }
-      <button type="button" class="icon-button" data-remove-piece="${index}" aria-label="Șterge piesa"><i data-lucide="trash-2"></i></button>
+      <div class="row-icons">
+        <button type="button" class="icon-button rotate-button" data-rotate="${index}" data-can-rotate="${piece.canRotate ? "true" : "false"}" aria-pressed="${piece.canRotate}" aria-label="${piece.canRotate ? "Rotire permisă" : "Rotire blocată"}">
+          <span class="rotate-icon">
+            <i data-lucide="rotate-cw"></i>
+            ${piece.canRotate ? "" : `<i data-lucide="slash" class="rotate-slash"></i>`}
+          </span>
+        </button>
+        <button type="button" class="icon-button" data-remove-piece="${index}" aria-label="Șterge piesa"><i data-lucide="trash-2"></i></button>
+      </div>
     </div>
   `;
 }

@@ -14,14 +14,22 @@
   --pico-background-color: #f4f1ea;
   --pico-color: #1f241c;
   --pico-muted-color: #5f6758;
-  --pico-primary: #2f5d3a;
-  --pico-primary-background: #2f5d3a;
-  --pico-primary-border: #2f5d3a;
-  --pico-primary-hover: #244a2e;
-  --pico-primary-hover-background: #244a2e;
-  --pico-primary-hover-border: #244a2e;
-  --pico-primary-focus: rgba(47, 93, 58, 0.35);
+  --pico-primary: #5a7562;
+  --pico-primary-background: #5a7562;
+  --pico-primary-border: #5a7562;
+  --pico-primary-hover: #4c6554;
+  --pico-primary-hover-background: #4c6554;
+  --pico-primary-hover-border: #4c6554;
+  --pico-primary-focus: rgba(90, 117, 98, 0.32);
   --pico-primary-inverse: #fff;
+  --pico-secondary: #6f756c;
+  --pico-secondary-background: #6f756c;
+  --pico-secondary-border: #6f756c;
+  --pico-secondary-hover: #5d635b;
+  --pico-secondary-hover-background: #5d635b;
+  --pico-secondary-hover-border: #5d635b;
+  --pico-secondary-focus: rgba(111, 117, 108, 0.32);
+  --pico-secondary-inverse: #fff;
   --pico-border-radius: 4px;
   --pico-card-background-color: #fffdf8;
   --pico-card-border-color: #d5cbb8;
@@ -256,26 +264,31 @@ dialog article {
 .field-size,
 .field-qty,
 .field-name {
+  flex-grow: 1;
+  flex-shrink: 1;
   min-width: 0;
+  width: auto;
 }
 
 .field-size {
-  flex: 0 0 5.9rem;
-  width: 5.9rem;
+  flex-basis: 5.6rem;
 }
 
 .field-qty {
-  flex: 0 0 4rem;
-  width: 4rem;
+  flex-basis: 3.4rem;
 }
 
 .field-name {
-  flex: 1 1 8rem;
+  flex-basis: 8rem;
+  flex-grow: 1.4;
 }
 
-.panel-row > button,
-.piece-row > button {
+.row-icons {
+  display: flex;
   flex: 0 0 auto;
+  align-self: end;
+  align-items: flex-end;
+  margin-bottom: 0;
 }
 
 .panel-row label,
@@ -360,6 +373,7 @@ button:focus-visible svg {
   width: 2rem;
   min-width: 2rem;
   height: 2rem;
+  margin: 0;
   padding: 0;
   background: transparent;
   border-color: transparent;
@@ -399,13 +413,6 @@ button:focus-visible svg {
 .rotate-button[aria-pressed="false"] {
   color: #6d7468;
 }
-
-.panel-row > button,
-.piece-row > button {
-  align-self: end;
-  margin-bottom: 0;
-}
-
 
 .actions,
 .toolbar {
