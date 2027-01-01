@@ -71,6 +71,7 @@ const state = {
   panelsOpen: true,
   piecesOpen: true,
   maximizedPanel: null as number | null,
+  pictureFailed: false,
 };
 
 const root = document.querySelector<HTMLDivElement>("#app");
@@ -85,6 +86,13 @@ void boot();
 async function boot(): Promise<void> {
   try {
     state.me = await api<Me>("/api/me");
+    state.pictureFailed = false;
+    if (!state.me.pictureUrl) {
+      const accessPicture = await pictureFromAccessIdentity();
+      if (accessPicture) {
+        state.me = { ...state.me, pictureUrl: accessPicture };
+      }
+    }
     state.settings = normalizeSettings(await api<Settings>("/api/settings"));
     state.history = await api<HistoryItem[]>("/api/history");
     state.panels = [
@@ -148,6 +156,10 @@ function render(): void {
   `;
   paintIcons();
   bindEvents();
+  document.querySelector<HTMLImageElement>(".avatar-photo")?.addEventListener("error", () => {
+    state.pictureFailed = true;
+    render();
+  });
   if (state.maximizedPanel !== null) {
     document.querySelector<HTMLDialogElement>("#panel-dialog")?.showModal();
   }
@@ -188,17 +200,49 @@ function logoSvg(): string {
 }
 
 function avatarMarkup(): string {
-  if (state.me?.pictureUrl) {
-    return `<img src="${escapeHtml(state.me.pictureUrl)}" alt="" />`;
+  if (state.me?.pictureUrl && !state.pictureFailed) {
+    return `<img class="avatar-photo" src="${escapeHtml(state.me.pictureUrl)}" alt="" referrerpolicy="no-referrer" />`;
   }
   return `
     <span class="avatar-placeholder" title="Fotografie indisponibilă">
-      <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true">
         <circle cx="12" cy="8" r="3.4" fill="currentColor"/>
         <path d="M5 19.2c1.4-3.2 3.8-4.8 7-4.8s5.6 1.6 7 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
       </svg>
     </span>
   `;
+}
+
+async function pictureFromAccessIdentity(): Promise<string | null> {
+  try {
+    const response = await fetch("/cdn-cgi/access/get-identity", { credentials: "include" });
+    const contentType = response.headers.get("content-type") ?? "";
+    if (!response.ok || !contentType.includes("application/json")) {
+      return null;
+    }
+    const identity = (await response.json()) as Record<string, unknown>;
+    return pictureUrlFromIdentity(identity);
+  } catch {
+    return null;
+  }
+}
+
+function pictureUrlFromIdentity(identity: Record<string, unknown>): string | null {
+  const oidc = identity.oidc_fields;
+  const custom = identity.custom;
+  const candidates = [
+    identity.picture,
+    identity.picture_url,
+    oidc && typeof oidc === "object" ? (oidc as Record<string, unknown>).picture : null,
+    oidc && typeof oidc === "object" ? (oidc as Record<string, unknown>).avatar : null,
+    custom && typeof custom === "object" ? (custom as Record<string, unknown>).picture : null,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && /^https:\/\//.test(candidate)) {
+      return candidate;
+    }
+  }
+  return null;
 }
 
 function accountMenu(): string {

@@ -83,35 +83,45 @@ async function readAccessProfile(
   teamDomain: string,
   token: string,
 ): Promise<{ name: string | null; pictureUrl: string | null }> {
-  try {
-    const cookie = request.headers.get("Cookie") ?? "";
-    const identityResponse = await fetch(`${teamDomain}/cdn-cgi/access/get-identity`, {
-      headers: {
-        Cookie: cookie.includes("CF_Authorization=")
-          ? cookie
-          : `CF_Authorization=${token}`,
-      },
-    });
-    if (!identityResponse.ok) {
-      return { name: null, pictureUrl: null };
+  const cookie = request.headers.get("Cookie") ?? "";
+  const headers = {
+    Cookie: cookie.includes("CF_Authorization=") ? cookie : `CF_Authorization=${token}`,
+    "Cf-Access-Jwt-Assertion": token,
+  };
+  const identityUrls = [
+    new URL("/cdn-cgi/access/get-identity", request.url).toString(),
+    `${teamDomain.replace(/\/$/, "")}/cdn-cgi/access/get-identity`,
+  ];
+
+  for (const identityUrl of identityUrls) {
+    try {
+      const identityResponse = await fetch(identityUrl, { headers });
+      const contentType = identityResponse.headers.get("content-type") ?? "";
+      if (!identityResponse.ok || !contentType.includes("application/json")) {
+        continue;
+      }
+      const identity = (await identityResponse.json()) as Record<string, unknown>;
+      return {
+        name: typeof identity.name === "string" && identity.name.trim() ? identity.name.trim() : null,
+        pictureUrl: pictureFromIdentity(identity),
+      };
+    } catch {
+      continue;
     }
-    const identity = (await identityResponse.json()) as Record<string, unknown>;
-    return {
-      name: typeof identity.name === "string" && identity.name.trim() ? identity.name.trim() : null,
-      pictureUrl: pictureFromIdentity(identity),
-    };
-  } catch {
-    return { name: null, pictureUrl: null };
   }
+
+  return { name: null, pictureUrl: null };
 }
 
 function pictureFromIdentity(identity: Record<string, unknown>): string | null {
   const oidc = identity.oidc_fields;
+  const custom = identity.custom;
   const candidates = [
     identity.picture,
     identity.picture_url,
     oidc && typeof oidc === "object" ? (oidc as Record<string, unknown>).picture : null,
     oidc && typeof oidc === "object" ? (oidc as Record<string, unknown>).avatar : null,
+    custom && typeof custom === "object" ? (custom as Record<string, unknown>).picture : null,
   ];
   for (const candidate of candidates) {
     if (typeof candidate === "string" && /^https:\/\//.test(candidate)) {
