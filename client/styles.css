@@ -247,21 +247,35 @@ dialog article {
 
 .panel-row,
 .piece-row {
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  align-items: end;
+  align-items: flex-end;
 }
 
-.panel-row {
-  grid-template-columns: repeat(3, minmax(5.2rem, 0.7fr)) minmax(7rem, 1.6fr) auto;
+.field-size,
+.field-qty,
+.field-name {
+  min-width: 0;
 }
 
-.piece-row {
-  grid-template-columns: repeat(3, minmax(5.2rem, 0.7fr)) auto minmax(7rem, 1.6fr) auto;
+.field-size {
+  flex: 0 0 6.6rem;
+  width: 6.6rem;
+}
+
+.field-qty {
+  flex: 0 0 4.6rem;
+  width: 4.6rem;
 }
 
 .field-name {
-  min-width: 0;
+  flex: 1 1 8rem;
+}
+
+.panel-row > button,
+.piece-row > button {
+  flex: 0 0 auto;
 }
 
 .panel-row label,
@@ -278,6 +292,24 @@ dialog select {
   min-width: 0;
   margin: 0;
   height: 2rem;
+}
+
+.panel-row input,
+.piece-row input {
+  width: 100%;
+}
+
+.panel-row input[type="number"],
+.piece-row input[type="number"] {
+  appearance: textfield;
+}
+
+.panel-row input[type="number"]::-webkit-inner-spin-button,
+.panel-row input[type="number"]::-webkit-outer-spin-button,
+.piece-row input[type="number"]::-webkit-inner-spin-button,
+.piece-row input[type="number"]::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
 }
 
 button,
@@ -521,28 +553,8 @@ dialog article {
 }
 
 @media (max-width: 900px) {
-  .panel-row,
-  .piece-row {
-    grid-template-columns: repeat(3, minmax(4.4rem, 0.7fr)) auto;
-  }
-
-  .field-name {
-    grid-column: 1 / -1;
-  }
-
   .brand-copy span {
     display: none;
-  }
-}
-
-@media (max-width: 640px) {
-  .panel-row,
-  .piece-row {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .field-name {
-    grid-column: 1 / -1;
   }
 }
 

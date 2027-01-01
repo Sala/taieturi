@@ -382,9 +382,9 @@ function piecesForm(): string {
 function panelRow(panel: PanelInput, index: number): string {
   return `
     <div class="panel-row" data-panel="${index}">
-      <label>Lățime (${state.settings.lengthUnit})<input data-field="widthMm" type="number" min="${lengthInputMin(state.settings.lengthUnit, false)}" step="${lengthInputStep(state.settings.lengthUnit)}" value="${formatLength(panel.widthMm, state.settings.lengthUnit)}" /></label>
-      <label>Înălțime (${state.settings.lengthUnit})<input data-field="heightMm" type="number" min="${lengthInputMin(state.settings.lengthUnit, false)}" step="${lengthInputStep(state.settings.lengthUnit)}" value="${formatLength(panel.heightMm, state.settings.lengthUnit)}" /></label>
-      <label>Buc<input data-field="quantity" type="number" min="1" value="${panel.quantity}" /></label>
+      <label class="field-size">Lățime (${state.settings.lengthUnit})<input data-field="widthMm" type="number" min="${lengthInputMin(state.settings.lengthUnit, false)}" step="${lengthInputStep(state.settings.lengthUnit)}" value="${formatLength(panel.widthMm, state.settings.lengthUnit)}" /></label>
+      <label class="field-size">Înălțime (${state.settings.lengthUnit})<input data-field="heightMm" type="number" min="${lengthInputMin(state.settings.lengthUnit, false)}" step="${lengthInputStep(state.settings.lengthUnit)}" value="${formatLength(panel.heightMm, state.settings.lengthUnit)}" /></label>
+      <label class="field-qty">Buc<input data-field="quantity" type="number" min="1" value="${panel.quantity}" /></label>
       <label class="field-name">Nume<input data-field="name" value="${escapeHtml(panel.name)}" /></label>
       <button type="button" class="icon-button" data-remove-panel="${index}" aria-label="Șterge panoul"><i data-lucide="trash-2"></i></button>
     </div>
@@ -394,9 +394,9 @@ function panelRow(panel: PanelInput, index: number): string {
 function pieceRow(piece: PieceInput, index: number): string {
   return `
     <div class="piece-row" data-piece="${index}">
-      <label>Lățime (${state.settings.lengthUnit})<input data-field="widthMm" type="number" min="${lengthInputMin(state.settings.lengthUnit, false)}" step="${lengthInputStep(state.settings.lengthUnit)}" value="${piece.widthMm > 0 ? formatLength(piece.widthMm, state.settings.lengthUnit) : ""}" /></label>
-      <label>Înălțime (${state.settings.lengthUnit})<input data-field="heightMm" type="number" min="${lengthInputMin(state.settings.lengthUnit, false)}" step="${lengthInputStep(state.settings.lengthUnit)}" value="${piece.heightMm > 0 ? formatLength(piece.heightMm, state.settings.lengthUnit) : ""}" /></label>
-      <label>Buc<input data-field="quantity" type="number" min="1" value="${piece.quantity > 0 ? piece.quantity : ""}" /></label>
+      <label class="field-size">Lățime (${state.settings.lengthUnit})<input data-field="widthMm" type="number" min="${lengthInputMin(state.settings.lengthUnit, false)}" step="${lengthInputStep(state.settings.lengthUnit)}" value="${piece.widthMm > 0 ? formatLength(piece.widthMm, state.settings.lengthUnit) : ""}" /></label>
+      <label class="field-size">Înălțime (${state.settings.lengthUnit})<input data-field="heightMm" type="number" min="${lengthInputMin(state.settings.lengthUnit, false)}" step="${lengthInputStep(state.settings.lengthUnit)}" value="${piece.heightMm > 0 ? formatLength(piece.heightMm, state.settings.lengthUnit) : ""}" /></label>
+      <label class="field-qty">Buc<input data-field="quantity" type="number" min="1" value="${piece.quantity > 0 ? piece.quantity : ""}" /></label>
       <button type="button" class="icon-button rotate-button" data-rotate="${index}" data-can-rotate="${piece.canRotate ? "true" : "false"}" aria-pressed="${piece.canRotate}" aria-label="${piece.canRotate ? "Rotire permisă" : "Rotire blocată"}">
         <span class="rotate-icon">
           <i data-lucide="rotate-cw"></i>
