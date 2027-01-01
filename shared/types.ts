@@ -1,10 +1,12 @@
 export type LeftoverTexture = "diagonal" | "dots";
+export type LengthUnit = "mm" | "cm" | "m";
 
 export type Settings = {
   panelWidthMm: number;
   panelHeightMm: number;
   bladeThicknessMm: number;
   leftoverTexture: LeftoverTexture;
+  lengthUnit: LengthUnit;
 };
 
 export type PanelInput = {

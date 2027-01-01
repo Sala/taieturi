@@ -1,6 +1,7 @@
 import { optimizeCuts } from "../shared/optimizer";
 import type {
   LeftoverTexture,
+  LengthUnit,
   OptimizeRequest,
   PanelInput,
   PieceInput,
@@ -13,6 +14,7 @@ const DEFAULT_SETTINGS: Settings = {
   panelHeightMm: 2070,
   bladeThicknessMm: 4,
   leftoverTexture: "diagonal",
+  lengthUnit: "mm",
 };
 
 export default {
@@ -113,7 +115,7 @@ function json(data: unknown, status = 200): Response {
 async function readSettings(db: D1Database, email: string): Promise<Settings> {
   const row = await db
     .prepare(
-      `SELECT panel_width_mm, panel_height_mm, blade_thickness_mm, leftover_texture
+      `SELECT panel_width_mm, panel_height_mm, blade_thickness_mm, leftover_texture, length_unit
        FROM settings WHERE email = ?`,
     )
     .bind(email)
@@ -122,6 +124,7 @@ async function readSettings(db: D1Database, email: string): Promise<Settings> {
       panel_height_mm: number;
       blade_thickness_mm: number;
       leftover_texture: LeftoverTexture;
+      length_unit: LengthUnit;
     }>();
 
   if (!row) {
@@ -133,6 +136,7 @@ async function readSettings(db: D1Database, email: string): Promise<Settings> {
     panelHeightMm: row.panel_height_mm,
     bladeThicknessMm: row.blade_thickness_mm,
     leftoverTexture: row.leftover_texture,
+    lengthUnit: row.length_unit === "cm" || row.length_unit === "m" ? row.length_unit : "mm",
   };
 }
 
@@ -140,13 +144,14 @@ async function writeSettings(db: D1Database, email: string, settings: Settings):
   await db
     .prepare(
       `INSERT INTO settings (
-         email, panel_width_mm, panel_height_mm, blade_thickness_mm, leftover_texture, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?)
+         email, panel_width_mm, panel_height_mm, blade_thickness_mm, leftover_texture, length_unit, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(email) DO UPDATE SET
          panel_width_mm = excluded.panel_width_mm,
          panel_height_mm = excluded.panel_height_mm,
          blade_thickness_mm = excluded.blade_thickness_mm,
          leftover_texture = excluded.leftover_texture,
+         length_unit = excluded.length_unit,
          updated_at = excluded.updated_at`,
     )
     .bind(
@@ -155,6 +160,7 @@ async function writeSettings(db: D1Database, email: string, settings: Settings):
       settings.panelHeightMm,
       settings.bladeThicknessMm,
       settings.leftoverTexture,
+      settings.lengthUnit,
       new Date().toISOString(),
     )
     .run();
@@ -224,15 +230,22 @@ function parseSettings(body: unknown): Settings | null {
   const panelHeightMm = asPositiveInt(value.panelHeightMm);
   const bladeThicknessMm = asNonNegativeNumber(value.bladeThicknessMm);
   const leftoverTexture = value.leftoverTexture;
+  const lengthUnit =
+    value.lengthUnit === undefined || value.lengthUnit === "mm"
+      ? "mm"
+      : value.lengthUnit === "cm" || value.lengthUnit === "m"
+        ? value.lengthUnit
+        : null;
   if (
     panelWidthMm === null ||
     panelHeightMm === null ||
     bladeThicknessMm === null ||
-    (leftoverTexture !== "diagonal" && leftoverTexture !== "dots")
+    (leftoverTexture !== "diagonal" && leftoverTexture !== "dots") ||
+    lengthUnit === null
   ) {
     return null;
   }
-  return { panelWidthMm, panelHeightMm, bladeThicknessMm, leftoverTexture };
+  return { panelWidthMm, panelHeightMm, bladeThicknessMm, leftoverTexture, lengthUnit };
 }
 
 function parseOptimizeRequest(body: unknown): OptimizeRequest | null {

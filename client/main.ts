@@ -22,12 +22,25 @@ import {
 import "./styles.css";
 import type {
   LeftoverTexture,
+  LengthUnit,
   OptimizeResult,
   PackedPanel,
   PanelInput,
   PieceInput,
   Settings,
 } from "../shared/types";
+import {
+  bladeInputStep,
+  formatAreaFromMm2,
+  formatLength,
+  lengthInputMin,
+  lengthInputStep,
+  parseLengthUnit,
+  readBladeMm,
+  readLengthMm,
+  unitName,
+  unitToMm,
+} from "./units";
 
 type HistoryItem = { id: string; createdAt: string; title: string };
 type Me = {
@@ -45,6 +58,7 @@ const state = {
     panelHeightMm: 2070,
     bladeThicknessMm: 4,
     leftoverTexture: "diagonal" as LeftoverTexture,
+    lengthUnit: "mm" as LengthUnit,
   },
   panels: [] as PanelInput[],
   pieces: [] as PieceInput[],
@@ -71,7 +85,7 @@ void boot();
 async function boot(): Promise<void> {
   try {
     state.me = await api<Me>("/api/me");
-    state.settings = await api<Settings>("/api/settings");
+    state.settings = normalizeSettings(await api<Settings>("/api/settings"));
     state.history = await api<HistoryItem[]>("/api/history");
     state.panels = [
       {
@@ -110,7 +124,7 @@ function render(): void {
         ${logoSvg()}
         <span class="brand-copy">
           <strong>Tăieturi PAL</strong>
-          <span>Panouri și piese în milimetri</span>
+          <span>Panouri și piese în ${unitName(state.settings.lengthUnit)}</span>
         </span>
       </a>
       <div class="account">
@@ -209,15 +223,22 @@ function settingsDialog(): string {
         <header>
           <h2>Setări</h2>
         </header>
-        <form id="settings-form" class="stack">
-          <label>Lățime panou implicit (mm)
-            <input name="panelWidthMm" type="number" min="1" value="${state.settings.panelWidthMm}" />
+        <form id="settings-form" class="stack" data-unit="${state.settings.lengthUnit}">
+          <label>Unitate de măsură
+            <select name="lengthUnit" id="length-unit">
+              <option value="mm" ${state.settings.lengthUnit === "mm" ? "selected" : ""}>Milimetri (mm)</option>
+              <option value="cm" ${state.settings.lengthUnit === "cm" ? "selected" : ""}>Centimetri (cm)</option>
+              <option value="m" ${state.settings.lengthUnit === "m" ? "selected" : ""}>Metri (m)</option>
+            </select>
           </label>
-          <label>Înălțime panou implicit (mm)
-            <input name="panelHeightMm" type="number" min="1" value="${state.settings.panelHeightMm}" />
+          <label data-caption="Lățime panou implicit">Lățime panou implicit (${state.settings.lengthUnit})
+            <input name="panelWidthMm" type="number" min="${lengthInputMin(state.settings.lengthUnit, false)}" step="${lengthInputStep(state.settings.lengthUnit)}" value="${formatLength(state.settings.panelWidthMm, state.settings.lengthUnit)}" />
           </label>
-          <label>Grosime lamă (mm)
-            <input name="bladeThicknessMm" type="number" min="0" step="0.1" value="${state.settings.bladeThicknessMm}" />
+          <label data-caption="Înălțime panou implicit">Înălțime panou implicit (${state.settings.lengthUnit})
+            <input name="panelHeightMm" type="number" min="${lengthInputMin(state.settings.lengthUnit, false)}" step="${lengthInputStep(state.settings.lengthUnit)}" value="${formatLength(state.settings.panelHeightMm, state.settings.lengthUnit)}" />
+          </label>
+          <label data-caption="Grosime lamă">Grosime lamă (${state.settings.lengthUnit})
+            <input name="bladeThicknessMm" type="number" min="${lengthInputMin(state.settings.lengthUnit, true)}" step="${bladeInputStep(state.settings.lengthUnit)}" value="${formatLength(state.settings.bladeThicknessMm, state.settings.lengthUnit)}" />
           </label>
           <label>Textură rest
             <select name="leftoverTexture">
@@ -279,7 +300,7 @@ function panelsForm(): string {
         </button>
       </div>
       <div class="section-body" id="panels-body" ${state.panelsOpen ? "" : "hidden"}>
-        <p class="hint">Cantitățile sunt stocul disponibil. Dimensiunile sunt în milimetri.</p>
+        <p class="hint">Cantitățile sunt stocul disponibil. Dimensiunile sunt în ${unitName(state.settings.lengthUnit)}.</p>
         <div class="stack" id="panel-list">
           ${state.panels.map((panel, index) => panelRow(panel, index)).join("")}
         </div>
@@ -301,7 +322,7 @@ function piecesForm(): string {
         </button>
       </div>
       <div class="section-body" id="pieces-body" ${state.piecesOpen ? "" : "hidden"}>
-        <p class="hint">Piesele se taie la cota introdusă. Apasă iconița de rotire când fibra trebuie păstrată.</p>
+        <p class="hint">Piesele se taie la cota introdusă, în ${unitName(state.settings.lengthUnit)}. Apasă iconița de rotire când fibra trebuie păstrată.</p>
         <div class="stack" id="piece-list">
           ${state.pieces.map((piece, index) => pieceRow(piece, index)).join("")}
         </div>
@@ -317,8 +338,8 @@ function piecesForm(): string {
 function panelRow(panel: PanelInput, index: number): string {
   return `
     <div class="panel-row" data-panel="${index}">
-      <label>Lățime<input data-field="widthMm" type="number" min="1" value="${panel.widthMm}" /></label>
-      <label>Înălțime<input data-field="heightMm" type="number" min="1" value="${panel.heightMm}" /></label>
+      <label>Lățime (${state.settings.lengthUnit})<input data-field="widthMm" type="number" min="${lengthInputMin(state.settings.lengthUnit, false)}" step="${lengthInputStep(state.settings.lengthUnit)}" value="${formatLength(panel.widthMm, state.settings.lengthUnit)}" /></label>
+      <label>Înălțime (${state.settings.lengthUnit})<input data-field="heightMm" type="number" min="${lengthInputMin(state.settings.lengthUnit, false)}" step="${lengthInputStep(state.settings.lengthUnit)}" value="${formatLength(panel.heightMm, state.settings.lengthUnit)}" /></label>
       <label>Buc<input data-field="quantity" type="number" min="1" value="${panel.quantity}" /></label>
       <label class="field-name">Nume<input data-field="name" value="${escapeHtml(panel.name)}" /></label>
       <button type="button" class="icon-button" data-remove-panel="${index}" aria-label="Șterge panoul"><i data-lucide="trash-2"></i></button>
@@ -329,8 +350,8 @@ function panelRow(panel: PanelInput, index: number): string {
 function pieceRow(piece: PieceInput, index: number): string {
   return `
     <div class="piece-row" data-piece="${index}">
-      <label>Lățime<input data-field="widthMm" type="number" min="1" value="${piece.widthMm > 0 ? piece.widthMm : ""}" /></label>
-      <label>Înălțime<input data-field="heightMm" type="number" min="1" value="${piece.heightMm > 0 ? piece.heightMm : ""}" /></label>
+      <label>Lățime (${state.settings.lengthUnit})<input data-field="widthMm" type="number" min="${lengthInputMin(state.settings.lengthUnit, false)}" step="${lengthInputStep(state.settings.lengthUnit)}" value="${piece.widthMm > 0 ? formatLength(piece.widthMm, state.settings.lengthUnit) : ""}" /></label>
+      <label>Înălțime (${state.settings.lengthUnit})<input data-field="heightMm" type="number" min="${lengthInputMin(state.settings.lengthUnit, false)}" step="${lengthInputStep(state.settings.lengthUnit)}" value="${piece.heightMm > 0 ? formatLength(piece.heightMm, state.settings.lengthUnit) : ""}" /></label>
       <label>Buc<input data-field="quantity" type="number" min="1" value="${piece.quantity > 0 ? piece.quantity : ""}" /></label>
       <button type="button" class="icon-button rotate-button" data-rotate="${index}" data-can-rotate="${piece.canRotate ? "true" : "false"}" aria-pressed="${piece.canRotate}" aria-label="${piece.canRotate ? "Rotire permisă" : "Rotire blocată"}">
         <span class="rotate-icon">
@@ -353,10 +374,12 @@ function resultView(): string {
   }
 
   const result = state.result;
+  const unit = state.settings.lengthUnit;
+  const areas = packedAreasMm2(result.panels);
   return `
     <div class="print-only">
       <h1>Tăieturi PAL</h1>
-      <p>${escapeHtml(state.me?.email ?? "")} · ${formatDate(new Date().toISOString())}</p>
+      <p>${escapeHtml(state.me?.email ?? "")} · ${formatDate(new Date().toISOString())} · ${unitName(unit)}</p>
     </div>
     <div class="toolbar no-print">
       <button type="button" id="recalculate" class="secondary"><i data-lucide="refresh-cw"></i>Altă variantă</button>
@@ -366,14 +389,17 @@ function resultView(): string {
     <p class="meta">
       Varianta ${result.variantIndex + 1} din ${result.variantCount}.
       Panouri folosite: ${result.panelsUsed}.
-      Arie piese: ${result.pieceAreaM2} m².
-      Arie panouri: ${result.panelAreaM2} m².
-      Rest: ${result.leftoverAreaM2} m².
+      Arie piese: ${formatAreaFromMm2(areas.pieceAreaMm2, unit)}.
+      Arie panouri: ${formatAreaFromMm2(areas.panelAreaMm2, unit)}.
+      Rest: ${formatAreaFromMm2(areas.leftoverAreaMm2, unit)}.
     </p>
     ${
       result.unplaced.length
         ? `<p class="error">Piese neplasate: ${result.unplaced
-            .map((piece) => `${escapeHtml(piece.name.trim() || `${piece.widthMm}×${piece.heightMm}`)}${piece.name.trim() ? ` ${piece.widthMm}×${piece.heightMm}` : ""}`)
+            .map((piece) => {
+              const size = `${formatLength(piece.widthMm, unit)}×${formatLength(piece.heightMm, unit)} ${unit}`;
+              return `${escapeHtml(piece.name.trim() || size)}${piece.name.trim() ? ` ${size}` : ""}`;
+            })
             .join(", ")}</p>`
         : ""
     }
@@ -430,7 +456,14 @@ function panelSvg(panel: PackedPanel, index: number, patternKey: string, maximiz
       const w = piece.widthMm * scale;
       const h = piece.heightMm * scale;
       const fontSize = Math.max(maximized ? 14 : 10, Math.min(maximized ? 28 : 16, w / 8));
-      const label = pieceLabel(piece.name, piece.widthMm, piece.heightMm, w, h, fontSize);
+      const label = pieceLabel(
+        piece.name,
+        formatLength(piece.widthMm, state.settings.lengthUnit),
+        formatLength(piece.heightMm, state.settings.lengthUnit),
+        w,
+        h,
+        fontSize,
+      );
       return `
         <rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#d7e4c8" stroke="#2c3b28" />
         ${
@@ -445,7 +478,7 @@ function panelSvg(panel: PackedPanel, index: number, patternKey: string, maximiz
   return `
     <figure class="${maximized ? "panel-figure-max" : "panel-figure"}">
       <figcaption>
-        <span>Panou ${index + 1}: ${escapeHtml(panel.stockName)} · ${panel.widthMm}×${panel.heightMm} mm</span>
+        <span>Panou ${index + 1}: ${escapeHtml(panel.stockName)} · ${formatLength(panel.widthMm, state.settings.lengthUnit)}×${formatLength(panel.heightMm, state.settings.lengthUnit)} ${state.settings.lengthUnit}</span>
         ${
           maximized
             ? ""
@@ -464,13 +497,13 @@ function panelSvg(panel: PackedPanel, index: number, patternKey: string, maximiz
 
 function pieceLabel(
   name: string,
-  widthMm: number,
-  heightMm: number,
+  widthLabel: string,
+  heightLabel: string,
   widthPx: number,
   heightPx: number,
   fontSize: number,
 ): string {
-  const size = `${widthMm}×${heightMm}`;
+  const size = `${widthLabel}×${heightLabel}`;
   const trimmed = name.trim();
   if (trimmed) {
     return `${trimmed} ${size}`;
@@ -497,6 +530,7 @@ function bindEvents(): void {
     render();
   });
   document.querySelector("#open-settings")?.addEventListener("click", () => {
+    readForms();
     state.menuOpen = false;
     render();
     document.querySelector<HTMLDialogElement>("#settings-dialog")?.showModal();
@@ -534,6 +568,9 @@ function bindEvents(): void {
   document.querySelector("#settings-form")?.addEventListener("submit", (event) => {
     event.preventDefault();
     void saveSettings(event.currentTarget as HTMLFormElement);
+  });
+  document.querySelector<HTMLSelectElement>("#length-unit")?.addEventListener("change", (event) => {
+    convertSettingsUnit(event.currentTarget as HTMLSelectElement);
   });
   document.querySelector("#toggle-panels")?.addEventListener("click", () => {
     readForms();
@@ -668,18 +705,23 @@ function logout(): void {
 }
 
 async function saveSettings(form: HTMLFormElement): Promise<void> {
+  readForms();
   const data = new FormData(form);
+  const lengthUnit = parseLengthUnit(data.get("lengthUnit"));
   const settings: Settings = {
-    panelWidthMm: Number(data.get("panelWidthMm")),
-    panelHeightMm: Number(data.get("panelHeightMm")),
-    bladeThicknessMm: Number(data.get("bladeThicknessMm")),
+    panelWidthMm: readLengthMm(String(data.get("panelWidthMm") ?? ""), lengthUnit),
+    panelHeightMm: readLengthMm(String(data.get("panelHeightMm") ?? ""), lengthUnit),
+    bladeThicknessMm: readBladeMm(String(data.get("bladeThicknessMm") ?? ""), lengthUnit),
     leftoverTexture: data.get("leftoverTexture") === "dots" ? "dots" : "diagonal",
+    lengthUnit,
   };
   try {
-    state.settings = await api<Settings>("/api/settings", {
-      method: "PUT",
-      body: JSON.stringify(settings),
-    });
+    state.settings = normalizeSettings(
+      await api<Settings>("/api/settings", {
+        method: "PUT",
+        body: JSON.stringify(settings),
+      }),
+    );
     state.error = "";
   } catch (error) {
     state.error = error instanceof Error ? error.message : "Setările nu au fost salvate.";
@@ -756,7 +798,7 @@ async function openHistory(id: string): Promise<void> {
         result: OptimizeResult;
       };
     }>(`/api/history/${id}`);
-    state.settings = item.payload.settings;
+    state.settings = normalizeSettings(item.payload.settings);
     state.panels = item.payload.panels;
     state.pieces = item.payload.pieces;
     state.result = item.payload.result;
@@ -775,9 +817,12 @@ function readSettingsForm(): void {
     return;
   }
   const data = new FormData(form);
-  const panelWidthMm = Number(data.get("panelWidthMm"));
-  const panelHeightMm = Number(data.get("panelHeightMm"));
-  const bladeThicknessMm = Number(data.get("bladeThicknessMm"));
+  const lengthUnit = parseLengthUnit(
+    (form.dataset.unit as string | undefined) ?? data.get("lengthUnit"),
+  );
+  const panelWidthMm = readLengthMm(String(data.get("panelWidthMm") ?? ""), lengthUnit);
+  const panelHeightMm = readLengthMm(String(data.get("panelHeightMm") ?? ""), lengthUnit);
+  const bladeThicknessMm = readBladeMm(String(data.get("bladeThicknessMm") ?? ""), lengthUnit);
   if (!Number.isFinite(panelWidthMm) || !Number.isFinite(panelHeightMm) || !Number.isFinite(bladeThicknessMm)) {
     return;
   }
@@ -786,6 +831,7 @@ function readSettingsForm(): void {
     panelHeightMm,
     bladeThicknessMm,
     leftoverTexture: data.get("leftoverTexture") === "dots" ? "dots" : "diagonal",
+    lengthUnit: parseLengthUnit(data.get("lengthUnit")),
   };
 }
 
@@ -794,8 +840,8 @@ function readForms(): void {
     const index = Number(row.dataset.panel);
     state.panels[index] = {
       name: inputValue(row, "name"),
-      widthMm: Number(inputValue(row, "widthMm")),
-      heightMm: Number(inputValue(row, "heightMm")),
+      widthMm: readLengthMm(inputValue(row, "widthMm"), state.settings.lengthUnit),
+      heightMm: readLengthMm(inputValue(row, "heightMm"), state.settings.lengthUnit),
       quantity: Number(inputValue(row, "quantity")),
     };
   });
@@ -804,8 +850,8 @@ function readForms(): void {
     const rotate = row.querySelector<HTMLButtonElement>("[data-rotate]");
     state.pieces[index] = {
       name: inputValue(row, "name"),
-      widthMm: Number(inputValue(row, "widthMm")),
-      heightMm: Number(inputValue(row, "heightMm")),
+      widthMm: readLengthMm(inputValue(row, "widthMm"), state.settings.lengthUnit),
+      heightMm: readLengthMm(inputValue(row, "heightMm"), state.settings.lengthUnit),
       quantity: Number(inputValue(row, "quantity")),
       canRotate: rotate?.dataset.canRotate !== "false",
     };
@@ -829,6 +875,80 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
     throw new Error(data.error || "Cererea a eșuat.");
   }
   return data;
+}
+
+function convertSettingsUnit(select: HTMLSelectElement): void {
+  const form = select.form;
+  if (!form) {
+    return;
+  }
+  const previous = parseLengthUnit(form.dataset.unit);
+  const next = parseLengthUnit(select.value);
+  if (previous === next) {
+    return;
+  }
+
+  const lengthInputs = [
+    form.elements.namedItem("panelWidthMm"),
+    form.elements.namedItem("panelHeightMm"),
+  ];
+  for (const field of lengthInputs) {
+    if (!(field instanceof HTMLInputElement) || field.value.trim() === "") {
+      continue;
+    }
+    const mm = unitToMm(Number(field.value), previous);
+    field.value = formatLength(mm, next);
+    field.min = lengthInputMin(next, false);
+    field.step = lengthInputStep(next);
+  }
+
+  const blade = form.elements.namedItem("bladeThicknessMm");
+  if (blade instanceof HTMLInputElement && blade.value.trim() !== "") {
+    const mm = unitToMm(Number(blade.value), previous);
+    blade.value = formatLength(mm, next);
+    blade.min = lengthInputMin(next, true);
+    blade.step = bladeInputStep(next);
+  }
+
+  form.querySelectorAll<HTMLLabelElement>("label[data-caption]").forEach((label) => {
+    const caption = label.dataset.caption ?? "";
+    const input = label.querySelector("input");
+    label.textContent = `${caption} (${next})`;
+    if (input) {
+      label.append(input);
+    }
+  });
+  form.dataset.unit = next;
+}
+
+function packedAreasMm2(panels: PackedPanel[]): {
+  pieceAreaMm2: number;
+  panelAreaMm2: number;
+  leftoverAreaMm2: number;
+} {
+  return {
+    pieceAreaMm2: panels.reduce(
+      (sum, panel) =>
+        sum + panel.placements.reduce((inner, piece) => inner + piece.widthMm * piece.heightMm, 0),
+      0,
+    ),
+    panelAreaMm2: panels.reduce((sum, panel) => sum + panel.widthMm * panel.heightMm, 0),
+    leftoverAreaMm2: panels.reduce(
+      (sum, panel) =>
+        sum + panel.leftovers.reduce((inner, rect) => inner + rect.widthMm * rect.heightMm, 0),
+      0,
+    ),
+  };
+}
+
+function normalizeSettings(settings: Settings): Settings {
+  return {
+    panelWidthMm: settings.panelWidthMm,
+    panelHeightMm: settings.panelHeightMm,
+    bladeThicknessMm: settings.bladeThicknessMm,
+    leftoverTexture: settings.leftoverTexture === "dots" ? "dots" : "diagonal",
+    lengthUnit: parseLengthUnit(settings.lengthUnit),
+  };
 }
 
 function formatDate(value: string): string {
