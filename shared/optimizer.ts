@@ -142,12 +142,18 @@ function searchLayouts(
     [...stock].sort((a, b) => a.width * a.height - b.width * b.height),
   ];
 
-  for (const stockOrder of stockOrders) {
-    for (const sort of sorts) {
-      const ordered = [...pieces].sort(sort);
-      for (const heuristic of heuristics) {
-        for (const split of splits) {
-          rememberLayout(layouts, seen, packAll(stockOrder, ordered, blade, heuristic, split));
+  for (const bestFit of [false, true]) {
+    for (const stockOrder of stockOrders) {
+      for (const sort of sorts) {
+        const ordered = [...pieces].sort(sort);
+        for (const heuristic of heuristics) {
+          for (const split of splits) {
+            rememberLayout(
+              layouts,
+              seen,
+              packAll(stockOrder, ordered, blade, heuristic, split, bestFit),
+            );
+          }
         }
       }
     }
@@ -159,7 +165,7 @@ function searchLayouts(
     rememberLayout(
       layouts,
       seen,
-      packAll(stockOrder, shuffled, blade, heuristics[seed % 3], splits[seed % 3]),
+      packAll(stockOrder, shuffled, blade, heuristics[seed % 3], splits[seed % 3], false),
     );
   }
 
@@ -190,6 +196,7 @@ function packAll(
   blade: number,
   heuristic: Heuristic,
   split: SplitPolicy,
+  bestFit: boolean,
 ): OptimizeResult {
   const remaining = [...pieces];
   const packed: PackedPanel[] = [];
@@ -198,7 +205,7 @@ function packAll(
     if (remaining.length === 0) {
       break;
     }
-    const packedPanel = packPanel(panel, remaining, blade, heuristic, split);
+    const packedPanel = packPanel(panel, remaining, blade, heuristic, split, bestFit);
     if (packedPanel.placements.length === 0) {
       continue;
     }
@@ -215,17 +222,54 @@ function packPanel(
   blade: number,
   heuristic: Heuristic,
   split: SplitPolicy,
+  bestFit: boolean,
 ): { panel: PackedPanel; placements: Placement[]; unplaced: ExpandedPiece[] } {
   const free: FreeRect[] = [{ x: 0, y: 0, w: stock.width, h: stock.height }];
   const placements: Placement[] = [];
+  const remaining = [...pieces];
   const unplaced: ExpandedPiece[] = [];
 
-  for (const piece of pieces) {
-    const choice = findPlacement(free, piece, blade, heuristic);
-    if (!choice) {
-      unplaced.push(piece);
-      continue;
+  while (remaining.length > 0) {
+    let chosenIndex = -1;
+    let choice: {
+      rect: FreeRect;
+      width: number;
+      height: number;
+      rotated: boolean;
+      score: number;
+    } | null = null;
+
+    if (bestFit) {
+      for (let i = 0; i < remaining.length; i += 1) {
+        const candidate = findPlacement(free, remaining[i], blade, heuristic);
+        if (!candidate) {
+          continue;
+        }
+        if (
+          !choice ||
+          candidate.score < choice.score ||
+          (candidate.score === choice.score && candidate.rect.y < choice.rect.y)
+        ) {
+          chosenIndex = i;
+          choice = candidate;
+        }
+      }
+      if (!choice || chosenIndex < 0) {
+        unplaced.push(...remaining);
+        break;
+      }
+    } else {
+      choice = findPlacement(free, remaining[0], blade, heuristic);
+      chosenIndex = 0;
+      if (!choice) {
+        unplaced.push(remaining[0]);
+        remaining.splice(0, 1);
+        continue;
+      }
     }
+
+    const piece = remaining[chosenIndex];
+    remaining.splice(chosenIndex, 1);
     placements.push({
       name: piece.name,
       xMm: choice.rect.x,
@@ -264,7 +308,7 @@ function findPlacement(
   piece: ExpandedPiece,
   blade: number,
   heuristic: Heuristic,
-): { rect: FreeRect; width: number; height: number; rotated: boolean } | null {
+): { rect: FreeRect; width: number; height: number; rotated: boolean; score: number } | null {
   const orientations: Array<{ width: number; height: number; rotated: boolean }> = [
     { width: piece.width, height: piece.height, rotated: false },
   ];
@@ -292,7 +336,7 @@ function findPlacement(
       const leftoverH = rect.h - orientation.height;
       const shortSide = Math.min(leftoverW, leftoverH);
       const longSide = Math.max(leftoverW, leftoverH);
-      const area = leftoverW * leftoverH + leftoverW * rect.h + leftoverH * rect.w;
+      const area = rect.w * rect.h - orientation.width * orientation.height;
       const score =
         heuristic === "bssf" ? shortSide : heuristic === "blsf" ? longSide : area;
       if (!best || score < best.score || (score === best.score && rect.y < best.rect.y)) {
@@ -322,7 +366,7 @@ function splitFreeRect(
   const rightX = used.x + pieceW + (remainW > 0 || used.w !== pieceW ? blade : 0);
   const bottomY = used.y + pieceH + (remainH > 0 || used.h !== pieceH ? blade : 0);
 
-  const horizontalFirst = chooseHorizontalSplit(used, pieceW, pieceH, remainW, remainH, policy);
+  const horizontalFirst = chooseHorizontalSplit(used, remainW, remainH, policy);
 
   if (horizontalFirst) {
     if (remainH > 0) {
@@ -343,8 +387,6 @@ function splitFreeRect(
 
 function chooseHorizontalSplit(
   used: FreeRect,
-  pieceW: number,
-  pieceH: number,
   remainW: number,
   remainH: number,
   policy: SplitPolicy,
@@ -361,10 +403,10 @@ function chooseHorizontalSplit(
   if (remainH === 0) {
     return false;
   }
-  const horizontalLeftover = Math.max(used.w * remainH, remainW * pieceH);
-  const verticalLeftover = Math.max(remainW * used.h, pieceW * remainH);
-  if (horizontalLeftover !== verticalLeftover) {
-    return horizontalLeftover > verticalLeftover;
+  const horizontalShort = Math.min(used.w, remainH);
+  const verticalShort = Math.min(remainW, used.h);
+  if (horizontalShort !== verticalShort) {
+    return horizontalShort > verticalShort;
   }
   return remainW <= remainH;
 }
@@ -417,16 +459,22 @@ function summarize(panels: PackedPanel[], unplaced: ExpandedPiece[]): OptimizeRe
 
 function scoreLayout(result: OptimizeResult): number[] {
   const leftovers = result.panels.flatMap((panel) => panel.leftovers);
+  const usableRects = leftovers.filter(
+    (rect) => Math.min(rect.widthMm, rect.heightMm) >= USABLE_LEFTOVER_MIN_MM,
+  );
+  const largestUsable = usableRects.reduce(
+    (max, rect) => Math.max(max, rect.widthMm * rect.heightMm),
+    0,
+  );
   const largest = leftovers.reduce(
     (max, rect) => Math.max(max, rect.widthMm * rect.heightMm),
     0,
   );
-  const usable = leftovers
-    .filter((rect) => Math.min(rect.widthMm, rect.heightMm) >= USABLE_LEFTOVER_MIN_MM)
-    .reduce((sum, rect) => sum + rect.widthMm * rect.heightMm, 0);
+  const usable = usableRects.reduce((sum, rect) => sum + rect.widthMm * rect.heightMm, 0);
   return [
     result.unplaced.length,
     result.panelsUsed,
+    -largestUsable,
     -largest,
     -usable,
     leftovers.length,
