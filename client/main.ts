@@ -205,7 +205,7 @@ function avatarMarkup(): string {
   }
   return `
     <span class="avatar-placeholder" title="Fotografie indisponibilă">
-      <svg viewBox="0 0 24 24" width="40" height="40" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true">
         <circle cx="12" cy="8" r="3.4" fill="currentColor"/>
         <path d="M5 19.2c1.4-3.2 3.8-4.8 7-4.8s5.6 1.6 7 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
       </svg>
