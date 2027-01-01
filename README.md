@@ -41,8 +41,9 @@ Numele Worker-ului din dashboard trebuie să fie `taieturi`, la fel ca `name` di
 7. Configurează build-ul:
    - Production branch: `main`
    - Build command: `npm run build`
-   - Deploy command: `npx wrangler deploy`
+   - Deploy command: `npm run deploy`
    - Root directory: lasă gol (rădăcina repo-ului)
+   - API token: păstrează tokenul de build și adaugă permisiunea **D1 Edit**. Tokenul implicit Workers Builds nu poate aplica migrări D1.
 8. Salvează. Un push ulterior pe `main` pornește un build nou și publică versiunea.
 
 Zona `salagean.dev` trebuie să fie activă pe același cont Cloudflare. Custom Domain-ul de producție rămâne configurat în dashboard.
@@ -57,12 +58,7 @@ Valorile de producție stau în dashboard, nu în git.
 
 1. Leagă baza D1 `taieturi` la binding-ul `DB` din Workers & Pages → `taieturi` → Settings → Bindings. `wrangler.jsonc` păstrează doar numele bazei, fără `database_id`.
 2. Păstrează domeniul custom în dashboard. Repo-ul nu definește rute; `workers_dev` rămâne `false`.
-3. Aplică migrările remote când apar fișiere noi în `migrations/`:
-
-```bash
-npx wrangler d1 migrations apply taieturi --remote
-```
-
+3. Lasă Workers Builds să aplice migrările remote la fiecare deploy. `npm run deploy` rulează `npm run build`, apoi `wrangler d1 migrations apply DB --remote`, apoi `wrangler deploy`. Migrările deja aplicate sunt sărite. Dacă o migrare eșuează, deploy-ul se oprește. Comanda de deploy din dashboard trebuie să fie `npm run deploy`, nu `npx wrangler deploy`.
 4. Activează Cloudflare Access pe Worker, apoi setează variabilele Worker-ului în dashboard:
 
 - `TEAM_DOMAIN` = `https://<echipa>.cloudflareaccess.com`
