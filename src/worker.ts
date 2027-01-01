@@ -15,6 +15,7 @@ const DEFAULT_SETTINGS: Settings = {
   bladeThicknessMm: 4,
   leftoverTexture: "diagonal",
   lengthUnit: "mm",
+  showPieceNames: false,
 };
 
 export default {
@@ -115,7 +116,7 @@ function json(data: unknown, status = 200): Response {
 async function readSettings(db: D1Database, email: string): Promise<Settings> {
   const row = await db
     .prepare(
-      `SELECT panel_width_mm, panel_height_mm, blade_thickness_mm, leftover_texture, length_unit
+      `SELECT panel_width_mm, panel_height_mm, blade_thickness_mm, leftover_texture, length_unit, show_piece_names
        FROM settings WHERE email = ?`,
     )
     .bind(email)
@@ -125,6 +126,7 @@ async function readSettings(db: D1Database, email: string): Promise<Settings> {
       blade_thickness_mm: number;
       leftover_texture: LeftoverTexture;
       length_unit: LengthUnit;
+      show_piece_names: number;
     }>();
 
   if (!row) {
@@ -137,6 +139,7 @@ async function readSettings(db: D1Database, email: string): Promise<Settings> {
     bladeThicknessMm: row.blade_thickness_mm,
     leftoverTexture: row.leftover_texture,
     lengthUnit: row.length_unit === "cm" || row.length_unit === "m" ? row.length_unit : "mm",
+    showPieceNames: row.show_piece_names === 1,
   };
 }
 
@@ -144,14 +147,15 @@ async function writeSettings(db: D1Database, email: string, settings: Settings):
   await db
     .prepare(
       `INSERT INTO settings (
-         email, panel_width_mm, panel_height_mm, blade_thickness_mm, leftover_texture, length_unit, updated_at
-       ) VALUES (?, ?, ?, ?, ?, ?, ?)
+         email, panel_width_mm, panel_height_mm, blade_thickness_mm, leftover_texture, length_unit, show_piece_names, updated_at
+       ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(email) DO UPDATE SET
          panel_width_mm = excluded.panel_width_mm,
          panel_height_mm = excluded.panel_height_mm,
          blade_thickness_mm = excluded.blade_thickness_mm,
          leftover_texture = excluded.leftover_texture,
          length_unit = excluded.length_unit,
+         show_piece_names = excluded.show_piece_names,
          updated_at = excluded.updated_at`,
     )
     .bind(
@@ -161,6 +165,7 @@ async function writeSettings(db: D1Database, email: string, settings: Settings):
       settings.bladeThicknessMm,
       settings.leftoverTexture,
       settings.lengthUnit,
+      settings.showPieceNames ? 1 : 0,
       new Date().toISOString(),
     )
     .run();
@@ -236,16 +241,23 @@ function parseSettings(body: unknown): Settings | null {
       : value.lengthUnit === "cm" || value.lengthUnit === "m"
         ? value.lengthUnit
         : null;
+  const showPieceNames =
+    value.showPieceNames === undefined || value.showPieceNames === false
+      ? false
+      : value.showPieceNames === true
+        ? true
+        : null;
   if (
     panelWidthMm === null ||
     panelHeightMm === null ||
     bladeThicknessMm === null ||
     (leftoverTexture !== "diagonal" && leftoverTexture !== "dots") ||
-    lengthUnit === null
+    lengthUnit === null ||
+    showPieceNames === null
   ) {
     return null;
   }
-  return { panelWidthMm, panelHeightMm, bladeThicknessMm, leftoverTexture, lengthUnit };
+  return { panelWidthMm, panelHeightMm, bladeThicknessMm, leftoverTexture, lengthUnit, showPieceNames };
 }
 
 function parseOptimizeRequest(body: unknown): OptimizeRequest | null {

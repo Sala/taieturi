@@ -59,6 +59,7 @@ const state = {
     bladeThicknessMm: 4,
     leftoverTexture: "diagonal" as LeftoverTexture,
     lengthUnit: "mm" as LengthUnit,
+    showPieceNames: false,
   },
   panels: [] as PanelInput[],
   pieces: [] as PieceInput[],
@@ -290,6 +291,12 @@ function settingsDialog(): string {
               <option value="dots" ${state.settings.leftoverTexture === "dots" ? "selected" : ""}>Puncte</option>
             </select>
           </label>
+          <label>Nume piese
+            <select name="showPieceNames">
+              <option value="off" ${state.settings.showPieceNames ? "" : "selected"}>Ascunse</option>
+              <option value="on" ${state.settings.showPieceNames ? "selected" : ""}>Afișate</option>
+            </select>
+          </label>
           <div class="actions">
             <button type="submit"><i data-lucide="save"></i>Salvează setările</button>
           </div>
@@ -403,7 +410,11 @@ function pieceRow(piece: PieceInput, index: number): string {
           ${piece.canRotate ? "" : `<i data-lucide="slash" class="rotate-slash"></i>`}
         </span>
       </button>
-      <label class="field-name">Nume<input data-field="name" value="${escapeHtml(piece.name)}" /></label>
+      ${
+        state.settings.showPieceNames
+          ? `<label class="field-name">Nume<input data-field="name" value="${escapeHtml(piece.name)}" /></label>`
+          : ""
+      }
       <button type="button" class="icon-button" data-remove-piece="${index}" aria-label="Șterge piesa"><i data-lucide="trash-2"></i></button>
     </div>
   `;
@@ -442,7 +453,8 @@ function resultView(): string {
         ? `<p class="error">Piese neplasate: ${result.unplaced
             .map((piece) => {
               const size = `${formatLength(piece.widthMm, unit)}×${formatLength(piece.heightMm, unit)} ${unit}`;
-              return `${escapeHtml(piece.name.trim() || size)}${piece.name.trim() ? ` ${size}` : ""}`;
+              const name = state.settings.showPieceNames ? piece.name.trim() : "";
+              return `${escapeHtml(name || size)}${name ? ` ${size}` : ""}`;
             })
             .join(", ")}</p>`
         : ""
@@ -501,7 +513,7 @@ function panelSvg(panel: PackedPanel, index: number, patternKey: string, maximiz
       const h = piece.heightMm * scale;
       const fontSize = Math.max(maximized ? 14 : 10, Math.min(maximized ? 28 : 16, w / 8));
       const label = pieceLabel(
-        piece.name,
+        state.settings.showPieceNames ? piece.name : "",
         formatLength(piece.widthMm, state.settings.lengthUnit),
         formatLength(piece.heightMm, state.settings.lengthUnit),
         w,
@@ -758,6 +770,7 @@ async function saveSettings(form: HTMLFormElement): Promise<void> {
     bladeThicknessMm: readBladeMm(String(data.get("bladeThicknessMm") ?? ""), lengthUnit),
     leftoverTexture: data.get("leftoverTexture") === "dots" ? "dots" : "diagonal",
     lengthUnit,
+    showPieceNames: data.get("showPieceNames") === "on",
   };
   try {
     state.settings = normalizeSettings(
@@ -876,6 +889,7 @@ function readSettingsForm(): void {
     bladeThicknessMm,
     leftoverTexture: data.get("leftoverTexture") === "dots" ? "dots" : "diagonal",
     lengthUnit: parseLengthUnit(data.get("lengthUnit")),
+    showPieceNames: data.get("showPieceNames") === "on",
   };
 }
 
@@ -893,7 +907,7 @@ function readForms(): void {
     const index = Number(row.dataset.piece);
     const rotate = row.querySelector<HTMLButtonElement>("[data-rotate]");
     state.pieces[index] = {
-      name: inputValue(row, "name"),
+      name: state.settings.showPieceNames ? inputValue(row, "name") : (state.pieces[index]?.name ?? ""),
       widthMm: readLengthMm(inputValue(row, "widthMm"), state.settings.lengthUnit),
       heightMm: readLengthMm(inputValue(row, "heightMm"), state.settings.lengthUnit),
       quantity: Number(inputValue(row, "quantity")),
@@ -992,6 +1006,7 @@ function normalizeSettings(settings: Settings): Settings {
     bladeThicknessMm: settings.bladeThicknessMm,
     leftoverTexture: settings.leftoverTexture === "dots" ? "dots" : "diagonal",
     lengthUnit: parseLengthUnit(settings.lengthUnit),
+    showPieceNames: settings.showPieceNames === true,
   };
 }
 

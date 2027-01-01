@@ -7,6 +7,7 @@ export type Settings = {
   bladeThicknessMm: number;
   leftoverTexture: LeftoverTexture;
   lengthUnit: LengthUnit;
+  showPieceNames: boolean;
 };
 
 export type PanelInput = {

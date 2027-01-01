@@ -2,7 +2,7 @@
 
 Aplicație web în română pentru tăierea panourilor PAL. Rulează pe Cloudflare Workers, cu D1 pentru setări și istoric, pe emailul autentificat.
 
-Unitatea de măsură este o setare pe email: milimetri, centimetri sau metri. Implicit rămân milimetrii. Afișarea, introducerea cotelor, planul de tăiere, istoricul și printul folosesc unitatea aleasă. Calculele interne rămân în milimetri. Aria este afișată în unitatea pătratică corespunzătoare: mm², cm² sau m². Prima versiune ignoră cantul. Lama se scade o dată pe tăietură, fără marginile exterioare ale panoului.
+Unitatea de măsură este o setare pe email: milimetri, centimetri sau metri. Implicit rămân milimetrii. Numele pieselor este tot o setare pe email și este ascuns implicit; rândul unei piese arată atunci doar lățimea, înălțimea, cantitatea, rotirea și ștergerea. Numele panourilor rămân vizibile. Pe planul de tăiere, o piesă fără nume afișat folosește lățime × înălțime dacă încape. Afișarea, introducerea cotelor, planul de tăiere, istoricul și printul folosesc unitatea aleasă. Calculele interne rămân în milimetri. Aria este afișată în unitatea pătratică corespunzătoare: mm², cm² sau m². Prima versiune ignoră cantul. Lama se scade o dată pe tăietură, fără marginile exterioare ale panoului.
 
 Domeniul de producție este `https://timmobimar.salagean.dev`. Hostname-ul rămâne atașat în dashboard; `wrangler.jsonc` nu definește rute.
 
