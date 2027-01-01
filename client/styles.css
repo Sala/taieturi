@@ -567,6 +567,7 @@ dialog article {
 }
 
 @media print {
+  html,
   body {
     background: white;
   }
@@ -597,10 +598,29 @@ dialog article {
 
   .print-only {
     display: block;
-    margin-bottom: 12px;
   }
 
-  .board-svg {
+  .result-card > .error {
+    break-after: page;
+  }
+
+  .cut-board {
+    gap: 0;
+  }
+
+  .panel-figure {
+    break-inside: avoid;
+  }
+
+  .panel-figure + .panel-figure {
+    break-before: page;
+  }
+
+  .panel-figure .board-svg {
+    width: auto;
+    max-width: 100%;
+    max-height: 240mm;
+    height: auto;
     break-inside: avoid;
   }
 }

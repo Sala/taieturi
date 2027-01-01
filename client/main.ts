@@ -143,7 +143,7 @@ function render(): void {
         ${state.menuOpen ? accountMenu() : ""}
       </div>
     </header>
-    ${state.error ? `<p class="error">${escapeHtml(state.error)}</p>` : ""}
+    ${state.error ? `<p class="error no-print">${escapeHtml(state.error)}</p>` : ""}
     <div class="workspace">
       <div class="stack no-print">
         ${panelsForm()}
@@ -440,16 +440,12 @@ function resultView(): string {
   const unit = state.settings.lengthUnit;
   const areas = packedAreasMm2(result.panels);
   return `
-    <div class="print-only">
-      <h1>Tăieturi PAL</h1>
-      <p>${escapeHtml(state.me?.email ?? "")} · ${formatDate(new Date().toISOString())} · ${unitName(unit)}</p>
-    </div>
     <div class="toolbar no-print">
       <button type="button" id="recalculate" class="secondary"><i data-lucide="refresh-cw"></i>Altă variantă</button>
       <button type="button" id="print"><i data-lucide="printer"></i>Tipărește varianta</button>
     </div>
-    <h2>Plan de tăiere</h2>
-    <p class="meta">
+    <h2 class="no-print">Plan de tăiere</h2>
+    <p class="meta no-print">
       Varianta ${result.variantIndex + 1} din ${result.variantCount}.
       Panouri folosite: ${result.panelsUsed}.
       Arie piese: ${formatAreaFromMm2(areas.pieceAreaMm2, unit)}.
@@ -467,7 +463,7 @@ function resultView(): string {
             .join(", ")}</p>`
         : ""
     }
-    <div class="legend">
+    <div class="legend no-print">
       <span><i class="swatch piece"></i>Piesă tăiată</span>
       <span>Rest: ${state.settings.leftoverTexture === "dots" ? "puncte" : "linii oblice"}</span>
     </div>
@@ -542,7 +538,7 @@ function panelSvg(panel: PackedPanel, index: number, patternKey: string, maximiz
   return `
     <figure class="${maximized ? "panel-figure-max" : "panel-figure"}">
       <figcaption>
-        <span>Panou ${index + 1}: ${
+        <span class="no-print">Panou ${index + 1}: ${
           state.settings.showPieceNames
             ? `${escapeHtml(panel.stockName)} · `
             : ""
@@ -550,7 +546,8 @@ function panelSvg(panel: PackedPanel, index: number, patternKey: string, maximiz
         ${
           maximized
             ? ""
-            : `<button type="button" class="icon-button no-print" data-maximize="${index}" aria-label="Mărește panoul ${index + 1}"><i data-lucide="maximize-2"></i></button>`
+            : `<span class="print-only">Panou ${index + 1}: ${formatLength(panel.widthMm, state.settings.lengthUnit)}×${formatLength(panel.heightMm, state.settings.lengthUnit)} ${state.settings.lengthUnit}</span>
+        <button type="button" class="icon-button no-print" data-maximize="${index}" aria-label="Mărește panoul ${index + 1}"><i data-lucide="maximize-2"></i></button>`
         }
       </figcaption>
       <svg class="board-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" role="img" aria-label="Panou ${index + 1}">
