@@ -262,7 +262,7 @@ function settingsDialog(): string {
   return `
     <dialog id="settings-dialog">
       <article>
-        <button type="button" class="icon-button settings-close" id="close-settings" aria-label="Închide setările">
+        <button type="button" class="icon-button dialog-close" id="close-settings" aria-label="Închide setările">
           <i data-lucide="x"></i>
         </button>
         <header>
@@ -310,6 +310,9 @@ function historyDialog(): string {
   return `
     <dialog id="history-dialog">
       <article>
+        <button type="button" class="icon-button dialog-close" id="close-history" aria-label="Închide istoricul">
+          <i data-lucide="x"></i>
+        </button>
         <header>
           <h2>Istoric</h2>
         </header>
@@ -333,9 +336,6 @@ function historyDialog(): string {
                   .join("")
           }
         </div>
-        <footer>
-          <button type="button" class="secondary" id="close-history"><i data-lucide="x"></i>Închide</button>
-        </footer>
       </article>
     </dialog>
   `;
@@ -487,7 +487,7 @@ function panelDialog(): string {
   }
   return `
     <dialog id="panel-dialog" class="panel-dialog">
-      <button type="button" class="icon-button panel-close" id="close-panel" aria-label="Închide panoul">
+      <button type="button" class="icon-button dialog-close" id="close-panel" aria-label="Închide panoul">
         <i data-lucide="x"></i>
       </button>
       ${panelSvg(panel, state.maximizedPanel, `max-${state.maximizedPanel}`, true)}
