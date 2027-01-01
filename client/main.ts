@@ -291,7 +291,7 @@ function settingsDialog(): string {
               <option value="dots" ${state.settings.leftoverTexture === "dots" ? "selected" : ""}>Puncte</option>
             </select>
           </label>
-          <label>Nume piese
+          <label>Afișează numele
             <select name="showPieceNames">
               <option value="off" ${state.settings.showPieceNames ? "" : "selected"}>Ascunse</option>
               <option value="on" ${state.settings.showPieceNames ? "selected" : ""}>Afișate</option>
@@ -392,7 +392,11 @@ function panelRow(panel: PanelInput, index: number): string {
       <label class="field-size">Lățime (${state.settings.lengthUnit})<input data-field="widthMm" type="number" min="${lengthInputMin(state.settings.lengthUnit, false)}" step="${lengthInputStep(state.settings.lengthUnit)}" value="${formatLength(panel.widthMm, state.settings.lengthUnit)}" /></label>
       <label class="field-size">Înălțime (${state.settings.lengthUnit})<input data-field="heightMm" type="number" min="${lengthInputMin(state.settings.lengthUnit, false)}" step="${lengthInputStep(state.settings.lengthUnit)}" value="${formatLength(panel.heightMm, state.settings.lengthUnit)}" /></label>
       <label class="field-qty">Buc<input data-field="quantity" type="number" min="1" value="${panel.quantity}" /></label>
-      <label class="field-name">Nume<input data-field="name" value="${escapeHtml(panel.name)}" /></label>
+      ${
+        state.settings.showPieceNames
+          ? `<label class="field-name">Nume<input data-field="name" value="${escapeHtml(panel.name)}" /></label>`
+          : ""
+      }
       <div class="row-icons">
         <button type="button" class="icon-button" data-remove-panel="${index}" aria-label="Șterge panoul"><i data-lucide="trash-2"></i></button>
       </div>
@@ -538,7 +542,11 @@ function panelSvg(panel: PackedPanel, index: number, patternKey: string, maximiz
   return `
     <figure class="${maximized ? "panel-figure-max" : "panel-figure"}">
       <figcaption>
-        <span>Panou ${index + 1}: ${escapeHtml(panel.stockName)} · ${formatLength(panel.widthMm, state.settings.lengthUnit)}×${formatLength(panel.heightMm, state.settings.lengthUnit)} ${state.settings.lengthUnit}</span>
+        <span>Panou ${index + 1}: ${
+          state.settings.showPieceNames
+            ? `${escapeHtml(panel.stockName)} · `
+            : ""
+        }${formatLength(panel.widthMm, state.settings.lengthUnit)}×${formatLength(panel.heightMm, state.settings.lengthUnit)} ${state.settings.lengthUnit}</span>
         ${
           maximized
             ? ""
@@ -901,7 +909,7 @@ function readForms(): void {
   document.querySelectorAll<HTMLElement>("[data-panel]").forEach((row) => {
     const index = Number(row.dataset.panel);
     state.panels[index] = {
-      name: inputValue(row, "name"),
+      name: state.settings.showPieceNames ? inputValue(row, "name") : (state.panels[index]?.name ?? ""),
       widthMm: readLengthMm(inputValue(row, "widthMm"), state.settings.lengthUnit),
       heightMm: readLengthMm(inputValue(row, "heightMm"), state.settings.lengthUnit),
       quantity: Number(inputValue(row, "quantity")),
