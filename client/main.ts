@@ -203,6 +203,9 @@ function settingsDialog(): string {
   return `
     <dialog id="settings-dialog">
       <article>
+        <button type="button" class="icon-button settings-close" id="close-settings" aria-label="Închide setările">
+          <i data-lucide="x"></i>
+        </button>
         <header>
           <h2>Setări</h2>
         </header>
@@ -224,7 +227,6 @@ function settingsDialog(): string {
           </label>
           <div class="actions">
             <button type="submit"><i data-lucide="save"></i>Salvează setările</button>
-            <button type="button" class="secondary" id="close-settings"><i data-lucide="x"></i>Închide</button>
           </div>
         </form>
       </article>

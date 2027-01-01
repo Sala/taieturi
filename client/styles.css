@@ -438,7 +438,8 @@ html:has(#panel-dialog[open]) {
   justify-self: center;
 }
 
-.panel-close {
+.panel-close,
+.settings-close {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -501,8 +502,13 @@ dialog {
 }
 
 dialog article {
+  position: relative;
   margin: 0;
   border-radius: 4px;
+}
+
+#settings-dialog header {
+  padding-right: 2.4rem;
 }
 
 @media (max-width: 900px) {
